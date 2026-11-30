@@ -1,20 +1,15 @@
-# Shared by Carmilla and the t3 agent user.
-{superpowers, ...}: let
-  # flake.lock pins the source. programs.codex names the plugin after its store path, so give it the plugin's name.
-  plugin = builtins.path {
-    path = superpowers;
-    name = "superpowers";
-  };
-in {
+# Shared by Carmilla and the t3 agent user. flake.lock pins the Superpowers source;
+# programs.codex reads the plugin's name and version from its manifest.
+{superpowers, ...}: {
   programs.claude-code = {
     enable = true;
     settings.includeCoAuthoredBy = false;
-    plugins.superpowers = plugin;
+    plugins.superpowers = superpowers;
   };
 
   programs.codex = {
     enable = true;
     mutableSettings = true;
-    plugins = [plugin];
+    plugins = [superpowers];
   };
 }
