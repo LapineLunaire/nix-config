@@ -1,8 +1,8 @@
 {
   config,
   dmz,
-  net,
   guestRegistry,
+  net,
   ...
 }: let
   name = config.networking.hostName;

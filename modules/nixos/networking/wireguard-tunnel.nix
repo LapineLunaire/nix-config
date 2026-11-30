@@ -44,7 +44,7 @@ in {
   config = {
     sops.secrets."wireguard-private-key".restartUnits = ["wg-quick-wg0.service"];
 
-    networking.firewall.allowedUDPPorts = lib.optionals (wg.listenPort != null) [wg.listenPort];
+    networking.firewall.allowedUDPPorts = lib.optional (wg.listenPort != null) wg.listenPort;
 
     networking.wg-quick.interfaces.wg0 = {
       address = ["${wg.local.ip}/${wg.prefixLength}"];

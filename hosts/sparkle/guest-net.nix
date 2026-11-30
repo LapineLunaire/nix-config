@@ -22,5 +22,20 @@ in {
   # Exports specify paths and modes; this list controls network access.
   nfsClientsNft = addressesNft (flagged "nfs");
   nfsPort = 2049;
+  # A mount of one of vault's exports. Automount, so a vault outage only affects file access and does not stop the services.
+  nfsMount = {
+    export,
+    readOnly ? false,
+  }: {
+    device = "${vmAddress.vault}:${export}";
+    fsType = "nfs4";
+    options =
+      (
+        if readOnly
+        then ["ro"]
+        else []
+      )
+      ++ ["nosuid" "nodev" "_netdev" "x-systemd.automount" "x-systemd.mount-timeout=20" "x-systemd.idle-timeout=600" "noatime"];
+  };
   nodeExporterPort = 9100;
 }

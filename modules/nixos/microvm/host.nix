@@ -1,8 +1,8 @@
 {
   lib,
   dmz,
-  guestRegistry,
   guestConfigurations,
+  guestRegistry,
   ...
 }: {
   programs.ssh.extraConfig = ''

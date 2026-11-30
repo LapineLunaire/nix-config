@@ -1,9 +1,9 @@
 {
   config,
-  net,
-  web,
   lib,
   pkgs,
+  net,
+  web,
   ...
 }: {
   imports = [./vpn.nix];
@@ -15,19 +15,7 @@
   };
 
   # Keep qBittorrent's recorded save paths. NFS uses the guest network; torrents use qbtvpn.
-  fileSystems."/mnt/samba/torrents" = {
-    device = "${net.vmAddress.vault}:/vault/torrents";
-    fsType = "nfs4";
-    options = [
-      "nosuid"
-      "nodev"
-      "_netdev"
-      "x-systemd.automount"
-      "x-systemd.mount-timeout=20"
-      "x-systemd.idle-timeout=600"
-      "noatime"
-    ];
-  };
+  fileSystems."/mnt/samba/torrents" = net.nfsMount {export = "/vault/torrents";};
 
   # The endpoint address is held in SOPS; verify its port when replacing the VPN configuration.
   microvmGuest.egress = [

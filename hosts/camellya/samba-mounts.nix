@@ -1,8 +1,19 @@
-{config, ...}: {
+{
+  config,
+  lib,
+  ...
+}: {
+  sops.secrets."samba-username" = {};
+  sops.secrets."samba-password" = {};
+  sops.templates."samba-credentials".content = ''
+    username=${config.sops.placeholder."samba-username"}
+    password=${config.sops.placeholder."samba-password"}
+  '';
+
   fileSystems = let
     carmilla = config.users.users.carmilla;
   in
-    builtins.mapAttrs (_: share: {
+    lib.mapAttrs (_: share: {
       device = "//vault.lunaire.moe/${share}";
       fsType = "cifs";
       options = [

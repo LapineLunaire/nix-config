@@ -1,8 +1,4 @@
-{
-  config,
-  lib,
-  ...
-}: {
+{config, ...}: {
   imports = [../../shared/host.nix];
 
   # SSH is closed outside these rules, and only the nftables firewall reads extraInputRules.
@@ -14,9 +10,7 @@
   ];
 
   services.openssh.openFirewall = false;
-  networking.firewall.extraInputRules = let
-    ports = lib.concatMapStringsSep ", " toString (config.services.openssh.ports ++ config.host.trustedTCPPorts);
-  in ''
-    ip saddr { ${config.host.trustedSubnetsNft} } tcp dport { ${ports} } accept
+  networking.firewall.extraInputRules = ''
+    ip saddr { ${config.host.trustedSubnetsNft} } tcp dport { ${config.host.trustedPortsNft} } accept
   '';
 }

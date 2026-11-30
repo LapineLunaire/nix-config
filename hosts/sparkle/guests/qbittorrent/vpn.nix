@@ -129,7 +129,7 @@ in {
               if [[ $port != "$opened" ]]; then
                 nft "flush set inet qbtvpn forwarded; add element inet qbtvpn forwarded { $port }"
 
-                if [[ $(cat ${portFile} 2>/dev/null) != "$port" ]]; then
+                if [[ $(cat ${portFile} 2> /dev/null) != "$port" ]]; then
                   echo "Forwarded port: $port"
                   echo "$port" > ${portFile}
                   # A stopped or stopping qBittorrent reads the new port when it next starts.

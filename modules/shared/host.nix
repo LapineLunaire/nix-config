@@ -22,9 +22,16 @@
 
     trustedSubnetsNft = lib.mkOption {
       type = lib.types.str;
-      default = builtins.concatStringsSep ", " config.host.trustedSubnets;
+      default = lib.concatStringsSep ", " config.host.trustedSubnets;
       readOnly = true;
       description = "Trusted subnets formatted for nftables sets.";
+    };
+
+    trustedPortsNft = lib.mkOption {
+      type = lib.types.str;
+      default = lib.concatMapStringsSep ", " toString (config.services.openssh.ports ++ config.host.trustedTCPPorts);
+      readOnly = true;
+      description = "The SSH ports and host.trustedTCPPorts, formatted for nftables sets.";
     };
 
     alertEmail = lib.mkOption {

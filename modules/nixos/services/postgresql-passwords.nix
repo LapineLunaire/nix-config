@@ -14,7 +14,7 @@
     roles = lib.imap0 (index: name: {
       inherit name;
       id = toString index;
-    }) (builtins.attrNames passwords);
+    }) (lib.attrNames passwords);
     sql = pkgs.writeText "postgresql-passwords.sql" (lib.concatMapStrings ({id, ...}: ''
         \getenv role_${id} PG_ROLE_${id}
         \getenv password_${id} PG_PASSWORD_${id}

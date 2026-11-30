@@ -1,10 +1,10 @@
 {
   config,
+  lib,
+  consoleKey,
   dmz,
   net,
   web,
-  consoleKey,
-  lib,
   ...
 }: let
   inherit (net) nodeExporterPort;
@@ -18,6 +18,7 @@ in {
     ../system/security.nix
     ../system/zram.nix
     ../system/tmpfs-root.nix
+    ../system/persistence.nix
     ../networking/firewall.nix
     ../services/openssh.nix
     ../programs/ghostty-terminfo.nix
@@ -76,21 +77,6 @@ in {
         options = ["nosuid" "nodev"];
       };
     };
-    environment.persistence."/persist" = {
-      directories = [
-        "/var/lib"
-        "/var/log"
-        # Keeps the shell history of microvm -s sessions. Impermanence would create the persistent directory world-readable.
-        {
-          directory = "/root";
-          mode = "0700";
-        }
-      ];
-      files = [
-        "/etc/ssh/ssh_host_ed25519_key"
-        "/etc/ssh/ssh_host_ed25519_key.pub"
-      ];
-    };
 
     nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
 
@@ -114,8 +100,6 @@ in {
 
     # The guest overlay cannot hardlink into the read-only host store.
     nix.settings.auto-optimise-store = lib.mkForce false;
-
-    sops.age.sshKeyPaths = ["/etc/ssh/ssh_host_ed25519_key"];
 
     services.prometheus.exporters.node = {
       enable = true;

@@ -2,15 +2,20 @@
   config,
   lib,
   pkgs,
-  modulesPath,
   ...
 }: {
-  imports = [(modulesPath + "/installer/scan/not-detected.nix")];
-
-  boot.initrd.availableKernelModules = ["xhci_pci" "thunderbolt" "nvme" "usb_storage" "sd_mod" "usbhid"];
+  boot.initrd.availableKernelModules = [
+    "xhci_pci"
+    "thunderbolt"
+    "nvme"
+    "usb_storage"
+    "sd_mod"
+    "usbhid"
+  ];
   boot.initrd.kernelModules = ["i915"];
   boot.kernelModules = ["kvm-intel"];
 
+  # Use the enrolled TPM token; the LUKS passphrase remains available for recovery.
   # Unlocking extends PCR 15. The TPM token is bound to its initial value, so it cannot be unsealed after any volume is unlocked.
   boot.initrd.luks.devices.cryptroot = {
     device = "/dev/disk/by-partlabel/kafka-crypt";
@@ -29,17 +34,20 @@
       fsType = "btrfs";
       options = ["subvol=@nix" "compress=zstd:3" "noatime"];
     };
+
     "/persist" = {
       device = "/dev/mapper/cryptroot";
       fsType = "btrfs";
       options = ["subvol=@persist" "compress=zstd:3" "noatime" "nosuid" "nodev"];
       neededForBoot = true;
     };
+
     "/home" = {
       device = "/dev/mapper/cryptroot";
       fsType = "btrfs";
       options = ["subvol=@home" "compress=zstd:3" "noatime" "nosuid" "nodev"];
     };
+
     "/boot" = {
       device = "/dev/disk/by-partlabel/kafka-efi";
       fsType = "vfat";

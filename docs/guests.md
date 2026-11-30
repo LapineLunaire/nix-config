@@ -15,7 +15,7 @@ doas systemctl restart microvm@<name>
 
 1. Add its directory under `hosts/sparkle/guests/` and its entry in `hosts/sparkle/guest-registry.nix`, with a unique index from 10 to 99. Do not change existing indices, because they determine each guest's IP address, VSOCK CID, and hexadecimal MAC suffix.
 2. For a web backend, set `web` in the entry, which also generates the DNS records and the firewall rules between proxy and the guest. Proxy serves a vhost for each backend that admits trusted clients and uptime-kuma. For other callers or a custom body, add an entry to `vmVhostOverrides` in `hosts/sparkle/guests/proxy/vhosts.nix`. Declare `microvmGuest.egress`, and add any other ingress to `hosts/sparkle/dmz-bridge.nix` and the guest firewall. See [network access](network.md).
-3. For NFS, set `nfs = true` in the entry, and add the guest's mount and the vault guest's export.
+3. For NFS, set `nfs = true` in the entry, mount the export with `net.nfsMount` from `hosts/sparkle/guest-net.nix`, and add the export to the vault guest.
 4. For a PostgreSQL database, set `database = true` in the entry. That creates a database and role of the guest's name on the postgres guest, starts the guest after postgres, allows it through both firewalls and `pg_hba.conf`, and sets the role's password from `<name>-db-password` in `hosts/sparkle/guests/<name>/database.yaml`. Add a creation rule for that file to `.sops.yaml` with the guest, Sparkle, and postgres as recipients, and create the file. On the guest, declare the secret and point the app at postgres with the guest's name as database and role.
 5. Restore the guest's keys and state, or create its identity as root:
 

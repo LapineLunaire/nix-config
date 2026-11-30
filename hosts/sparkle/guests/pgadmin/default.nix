@@ -1,8 +1,8 @@
 {
   config,
   lib,
-  net,
   pkgs,
+  net,
   web,
   ...
 }: {

@@ -1,10 +1,10 @@
 {
   config,
+  lib,
   dmz,
   net,
   tunnelWeb,
   web,
-  lib,
   ...
 }: {
   services.caddy.virtualHosts = let

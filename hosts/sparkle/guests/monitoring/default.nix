@@ -1,9 +1,9 @@
 {
+  config,
+  lib,
   dmz,
   net,
   web,
-  config,
-  lib,
   ...
 }: {
   microvm = {

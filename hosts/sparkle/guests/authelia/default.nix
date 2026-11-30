@@ -11,6 +11,7 @@
     initialBalloonMem = 256;
   };
 
+  # SMTP.
   microvmGuest.egress = [
     {
       proto = "tcp";
@@ -52,46 +53,48 @@
     }
   ];
 
-  sops.templates."authelia.yaml".owner = "authelia-main";
-  sops.templates."authelia.yaml".restartUnits = ["authelia-main.service"];
-  sops.templates."authelia.yaml".content = ''
-    identity_providers:
-      oidc:
-        clients:
-          - client_id: forgejo
-            client_name: Forgejo
-            client_secret: '${config.sops.placeholder."authelia-forgejo-client-secret-hash"}'
-            public: false
-            authorization_policy: two_factor
-            redirect_uris:
-              - ${web.origin.forgejo}/user/oauth2/authelia/callback
-            scopes:
-              - openid
-              - profile
-              - email
-              - groups
-            userinfo_signed_response_alg: none
-            grant_types:
-              - authorization_code
-            response_types:
-              - code
-          - client_id: pgadmin
-            client_name: pgAdmin
-            client_secret: '${config.sops.placeholder."pgadmin-oidc-client-secret-hash"}'
-            public: false
-            authorization_policy: two_factor
-            redirect_uris:
-              - ${web.origin.pgadmin}/oauth2/authorize
-            scopes:
-              - openid
-              - profile
-              - email
-            userinfo_signed_response_alg: none
-            grant_types:
-              - authorization_code
-            response_types:
-              - code
-  '';
+  sops.templates."authelia.yaml" = {
+    owner = "authelia-main";
+    restartUnits = ["authelia-main.service"];
+    content = ''
+      identity_providers:
+        oidc:
+          clients:
+            - client_id: forgejo
+              client_name: Forgejo
+              client_secret: '${config.sops.placeholder."authelia-forgejo-client-secret-hash"}'
+              public: false
+              authorization_policy: two_factor
+              redirect_uris:
+                - ${web.origin.forgejo}/user/oauth2/authelia/callback
+              scopes:
+                - openid
+                - profile
+                - email
+                - groups
+              userinfo_signed_response_alg: none
+              grant_types:
+                - authorization_code
+              response_types:
+                - code
+            - client_id: pgadmin
+              client_name: pgAdmin
+              client_secret: '${config.sops.placeholder."pgadmin-oidc-client-secret-hash"}'
+              public: false
+              authorization_policy: two_factor
+              redirect_uris:
+                - ${web.origin.pgadmin}/oauth2/authorize
+              scopes:
+                - openid
+                - profile
+                - email
+              userinfo_signed_response_alg: none
+              grant_types:
+                - authorization_code
+              response_types:
+                - code
+    '';
+  };
 
   systemd.services.authelia-main = {
     after = ["redis-authelia.service"];
@@ -126,8 +129,8 @@
       server.address = "tcp://${net.vmAddress.authelia}:${toString web.endpoints.authelia.port}/";
       session = {
         redis = {
-          host = "127.0.0.1";
-          port = 6380;
+          host = config.services.redis.servers.authelia.bind;
+          inherit (config.services.redis.servers.authelia) port;
         };
         cookies = [
           {

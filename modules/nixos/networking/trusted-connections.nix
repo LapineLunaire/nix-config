@@ -5,7 +5,6 @@
   ...
 }: let
   uuids = config.host.trustedConnections;
-  ports = lib.concatMapStringsSep ", " toString (config.services.openssh.ports ++ config.host.trustedTCPPorts);
   nmcli = "${config.networking.networkmanager.package}/bin/nmcli";
   sync = pkgs.writeShellScript "sync-trusted-interfaces" ''
     set -u
@@ -20,6 +19,8 @@
     } | ${pkgs.nftables}/bin/nft -f -
   '';
 in {
+  imports = [../../shared/host.nix];
+
   options.host.trustedConnections = lib.mkOption {
     type = lib.types.listOf lib.types.str;
     description = "UUIDs of the NetworkManager connections whose interfaces may carry SSH and trusted TCP services from the trusted subnets.";
@@ -36,7 +37,7 @@ in {
 
         chain input {
           type filter hook input priority filter - 1;
-          tcp dport { ${ports} } iifname != "lo" iifname != @interfaces drop
+          tcp dport { ${config.host.trustedPortsNft} } iifname != "lo" iifname != @interfaces drop
         }
       '';
     };

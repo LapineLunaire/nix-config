@@ -80,55 +80,55 @@ creation_rules:
   - path_regex: hosts/sparkle/guests/proxy/secrets\.yaml$
     key_groups:
       - age:
-          - *vm_proxy
           - *sparkle_host
+          - *vm_proxy
   - path_regex: hosts/sparkle/guests/postgres/secrets\.yaml$
     key_groups:
       - age:
-          - *vm_postgres
           - *sparkle_host
+          - *vm_postgres
   - path_regex: hosts/sparkle/guests/pgadmin/secrets\.yaml$
     key_groups:
       - age:
-          - *vm_pgadmin
           - *sparkle_host
+          - *vm_pgadmin
   - path_regex: hosts/sparkle/guests/authelia/secrets\.yaml$
     key_groups:
       - age:
-          - *vm_authelia
           - *sparkle_host
+          - *vm_authelia
   - path_regex: hosts/sparkle/guests/monitoring/secrets\.yaml$
     key_groups:
       - age:
-          - *vm_monitoring
           - *sparkle_host
+          - *vm_monitoring
   - path_regex: hosts/sparkle/guests/vault/secrets\.yaml$
     key_groups:
       - age:
-          - *vm_vault
           - *sparkle_host
+          - *vm_vault
   - path_regex: hosts/sparkle/guests/attic/secrets\.yaml$
     key_groups:
       - age:
-          - *vm_attic
           - *sparkle_host
+          - *vm_attic
   - path_regex: hosts/sparkle/guests/ci-runner/secrets\.yaml$
     key_groups:
       - age:
-          - *vm_ci_runner
           - *sparkle_host
+          - *vm_ci_runner
   - path_regex: hosts/sparkle/guests/vaultwarden/secrets\.yaml$
     key_groups:
       - age:
-          - *vm_vaultwarden
           - *sparkle_host
+          - *vm_vaultwarden
   - path_regex: hosts/sparkle/guests/kavita/secrets\.yaml$
     key_groups:
       - age:
-          - *vm_kavita
           - *sparkle_host
+          - *vm_kavita
   - path_regex: hosts/sparkle/guests/qbittorrent/secrets\.yaml$
     key_groups:
       - age:
-          - *vm_qbittorrent
           - *sparkle_host
+          - *vm_qbittorrent

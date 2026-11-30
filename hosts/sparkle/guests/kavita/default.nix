@@ -11,19 +11,9 @@
   };
 
   # Keep the absolute library paths recorded in Kavita's database.
-  fileSystems."/media/library" = {
-    device = "${net.vmAddress.vault}:/vault/misc/library";
-    fsType = "nfs4";
-    options = [
-      "ro"
-      "nosuid"
-      "nodev"
-      "_netdev"
-      "x-systemd.automount"
-      "x-systemd.mount-timeout=20"
-      "x-systemd.idle-timeout=600"
-      "noatime"
-    ];
+  fileSystems."/media/library" = net.nfsMount {
+    export = "/vault/misc/library";
+    readOnly = true;
   };
 
   # Metadata fetches and SMTP.

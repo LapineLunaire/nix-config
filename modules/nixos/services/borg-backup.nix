@@ -55,15 +55,15 @@ in {
       done
       ${loadRepository}
       # Recover the mount and snapshot left by an interrupted backup.
-      ${pkgs.util-linux}/bin/umount /mnt/borg-snapshot 2>/dev/null || true
-      ${zfs} destroy ${dataset}@borg-backup 2>/dev/null || true
+      ${pkgs.util-linux}/bin/umount /mnt/borg-snapshot 2> /dev/null || true
+      ${zfs} destroy ${dataset}@borg-backup 2> /dev/null || true
       ${zfs} snapshot ${dataset}@borg-backup
       ${pkgs.coreutils}/bin/mkdir -p /mnt/borg-snapshot
       ${pkgs.util-linux}/bin/mount -t zfs ${dataset}@borg-backup /mnt/borg-snapshot
     '';
     postHook = ''
-      ${pkgs.util-linux}/bin/umount /mnt/borg-snapshot 2>/dev/null || true
-      ${zfs} destroy ${dataset}@borg-backup 2>/dev/null || true
+      ${pkgs.util-linux}/bin/umount /mnt/borg-snapshot 2> /dev/null || true
+      ${zfs} destroy ${dataset}@borg-backup 2> /dev/null || true
     '';
     # Record success only after all Borg commands succeed.
     postPrune = ''
@@ -118,7 +118,7 @@ in {
     serviceConfig.Type = "oneshot";
     script = ''
       set -euo pipefail
-      if [[ -z "$(${pkgs.findutils}/bin/find ${lastSuccess} -mmin -1440 2>/dev/null)" ]]; then
+      if [[ -z "$(${pkgs.findutils}/bin/find ${lastSuccess} -mmin -1440 2> /dev/null)" ]]; then
         printf 'No successful backup in the last 24 hours.\n' | ${config.host.sendAlert} 'Borg backup overdue'
       fi
     '';

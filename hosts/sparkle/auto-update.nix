@@ -16,7 +16,7 @@
         name=''${unit#microvm@}
         name=''${name%.service}
         dir=/var/lib/microvms/$name
-        if [ "$(readlink -f "$dir/booted" 2>/dev/null)" != "$(readlink -f "$dir/current" 2>/dev/null)" ]; then
+        if [ "$(readlink -f "$dir/booted" 2> /dev/null)" != "$(readlink -f "$dir/current" 2> /dev/null)" ]; then
           systemctl restart "$unit"
         fi
       done

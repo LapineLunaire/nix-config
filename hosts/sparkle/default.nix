@@ -13,15 +13,25 @@
     ../../modules/nixos/services/mail-relay.nix
     ../../modules/nixos/services/borg-backup.nix
     ../../modules/nixos/microvm/host.nix
+    ../../modules/nixos/nix/attic-client.nix
     ../../modules/nixos/system/tmpfs-root.nix
     ./hardware-configuration.nix
     ../../modules/nixos/system/persistence.nix
-    ./sops.nix
+    ./interface-names.nix
     ./dmz-bridge.nix
-    ../../modules/nixos/nix/attic-client.nix
     ./auto-update.nix
     ./telemetry.nix
   ];
+
+  networking = {
+    hostName = "sparkle";
+    hostId = "d38a0d1c";
+    # Use the DNS guest as systemd-resolved's upstream.
+    nameservers = [net.vmAddress.dns];
+  };
+
+  sops.defaultSopsFile = ./secrets.yaml;
+  sops.secrets."smtp-password".sopsFile = ./smtp.yaml;
 
   host.kernel = {
     packages = pkgs.linuxPackages_6_18;
@@ -31,14 +41,7 @@
   # Exclude disposable guest disk images.
   services.borgbackup.jobs.hetzner.exclude = ["pp:/mnt/borg-snapshot/volumes"];
 
-  networking = {
-    hostName = "sparkle";
-    hostId = "d38a0d1c";
-    # Use the DNS guest as systemd-resolved's upstream.
-    nameservers = [net.vmAddress.dns];
-  };
-
-  # sops.nix assigns these names. Only sfp0 joins the DMZ bridge.
+  # interface-names.nix assigns these names. Only sfp0 joins the DMZ bridge.
   systemd.network.networks = {
     "10-sfp0" = {
       matchConfig.Name = "sfp0";
@@ -58,10 +61,9 @@
     };
   };
 
-  # Leave the Zigbee controller and SAS HBA for their guests.
-  boot.blacklistedKernelModules = ["cp210x" "mpt3sas"];
-
   boot = {
+    # Leave the Zigbee controller and SAS HBA for their guests.
+    blacklistedKernelModules = ["cp210x" "mpt3sas"];
     kernelParams = [
       "intel_pstate=active"
       "intel_iommu=on"

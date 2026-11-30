@@ -28,20 +28,9 @@
     initialBalloonMem = 256;
   };
 
-  # Automount so a vault outage affects file requests without stopping every Caddy vhost.
-  fileSystems."/srv/misc" = {
-    device = "${net.vmAddress.vault}:/vault/misc";
-    fsType = "nfs4";
-    options = [
-      "ro"
-      "nosuid"
-      "nodev"
-      "_netdev"
-      "x-systemd.automount"
-      "x-systemd.mount-timeout=20"
-      "x-systemd.idle-timeout=600"
-      "noatime"
-    ];
+  fileSystems."/srv/misc" = net.nfsMount {
+    export = "/vault/misc";
+    readOnly = true;
   };
 
   # Bring up the tunnel before Caddy binds its address.
@@ -69,9 +58,7 @@
     }
   ];
 
-  sops = {
-    defaultSopsFile = ./secrets.yaml;
-    secrets."lunaire-moe-dns-api-token" = {};
-    secrets."wireguard-private-key" = {};
-  };
+  sops.defaultSopsFile = ./secrets.yaml;
+  sops.secrets."lunaire-moe-dns-api-token" = {};
+  sops.secrets."wireguard-private-key" = {};
 }

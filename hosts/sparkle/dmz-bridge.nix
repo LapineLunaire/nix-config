@@ -2,10 +2,10 @@
   config,
   lib,
   dmz,
+  guestConfigurations,
+  guestRegistry,
   net,
   web,
-  guestRegistry,
-  guestConfigurations,
   ...
 }: {
   # Use bridge conntrack. br_netfilter hides the tap names these rules need.
@@ -34,7 +34,7 @@
     trusted = config.host.trustedSubnetsNft;
     guests = net.tapsNft;
     forgejoSshPorts = lib.concatMapStringsSep ", " toString guestConfigurations.forgejo.config.services.openssh.ports;
-    guestMacsNft = lib.concatStringsSep ", " (lib.mapAttrsToList (name: _: "\"${name}\" . ${(builtins.head guestConfigurations.${name}.config.microvm.interfaces).mac}") guestRegistry);
+    guestMacsNft = lib.concatStringsSep ", " (lib.mapAttrsToList (name: _: "\"${name}\" . ${(lib.head guestConfigurations.${name}.config.microvm.interfaces).mac}") guestRegistry);
     # Flows without their own destinations exclude these private, multicast and reserved ranges.
     privateSpace = "{ 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16, 224.0.0.0/3 }";
     renderFlow = tap: flow: let

@@ -16,15 +16,13 @@
 
   networking.hostName = "kafka";
 
-  host = {
-    # 16 GiB of RAM is not enough for parallel Nix builds.
-    swapFileSize = 32;
-    wirelessRegulatoryDomain = "NL";
-    trustedConnections = [
-      "ea502939-2dee-417c-929e-6bd1a1c7b794"
-      "6949919a-dabb-4937-9737-e60014ff13c8"
-    ];
-  };
+  # 16 GiB of RAM is not enough for parallel Nix builds.
+  host.swapFileSize = 32;
+  host.wirelessRegulatoryDomain = "NL";
+  host.trustedConnections = [
+    "ea502939-2dee-417c-929e-6bd1a1c7b794"
+    "6949919a-dabb-4937-9737-e60014ff13c8"
+  ];
 
   host.kernel = {
     packages = pkgs.linuxPackages_7_3;

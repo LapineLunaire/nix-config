@@ -17,13 +17,14 @@
     ../../modules/nixos/system/tmpfs-root.nix
     ./hardware-configuration.nix
     ../../modules/nixos/system/persistence.nix
-    ./sops.nix
     ./displays.nix
     ./pipewire.nix
     ./samba-mounts.nix
   ];
 
   networking.hostName = "camellya";
+
+  sops.defaultSopsFile = ./secrets.yaml;
 
   host.swapFileSize = 16;
   host.wirelessRegulatoryDomain = "NL";

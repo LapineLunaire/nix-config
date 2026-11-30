@@ -1,7 +1,8 @@
 {
   config,
-  net,
+  lib,
   pkgs,
+  net,
   ...
 }: {
   imports = [
@@ -134,7 +135,7 @@
       RemainAfterExit = true;
       ExecStart = pkgs.writeShellScript "vault-unlock" ''
         set -eu
-        zfs=${config.boot.zfs.package}/sbin/zfs
+        zfs=${lib.getExe config.boot.zfs.package}
         # Idempotent: a restarted unit must not fail on a key that is already loaded.
         if [ "$($zfs get -H -o value keystatus vault)" = available ]; then
           exit 0
@@ -144,10 +145,8 @@
     };
   };
 
-  sops = {
-    defaultSopsFile = ./secrets.yaml;
-    secrets."smtp-password".sopsFile = ../../smtp.yaml;
-    # Also keep this passphrase available for recovery outside the guest.
-    secrets."vault-zfs-key" = {};
-  };
+  sops.defaultSopsFile = ./secrets.yaml;
+  sops.secrets."smtp-password".sopsFile = ../../smtp.yaml;
+  # Also keep this passphrase available for recovery outside the guest.
+  sops.secrets."vault-zfs-key" = {};
 }

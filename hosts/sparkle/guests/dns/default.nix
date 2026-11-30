@@ -1,8 +1,8 @@
 {
+  lib,
   dmz,
   net,
   web,
-  lib,
   ...
 }: let
   dotResolvers = ["1.1.1.1" "1.0.0.1"];
@@ -39,7 +39,7 @@
   '';
   # Follow the records, so commits that leave them unchanged do not restart this guest.
   # A hash does not always increase, which only matters to secondaries, and there are none.
-  serial = toString (lib.fromHexString (builtins.substring 0 7 (builtins.hashString "sha256" (records + reverseRecords))));
+  serial = toString (lib.fromHexString (lib.substring 0 7 (builtins.hashString "sha256" (records + reverseRecords))));
 in {
   microvm = {
     vcpu = 1;
