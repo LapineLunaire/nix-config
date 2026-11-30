@@ -42,6 +42,7 @@
   virtualisation.oci-containers.backend = "docker";
 
   virtualisation.oci-containers.containers.homeassistant = {
+    # The update workflow sets this digest from the stable tag on Mondays.
     image = "ghcr.io/home-assistant/home-assistant@sha256:24e541ddae5818bf8eb27898b9ba00d0c344a655aa5097e9e9bd4b19356be847";
     autoStart = true;
     volumes = ["/persist/var/lib/hass:/config"];

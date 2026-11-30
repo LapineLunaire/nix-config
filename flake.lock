@@ -119,6 +119,7 @@
       },
       "original": {
         "owner": "nix-community",
+        "ref": "master",
         "repo": "impermanence",
         "type": "github"
       }
@@ -166,6 +167,7 @@
       },
       "original": {
         "owner": "microvm-nix",
+        "ref": "main",
         "repo": "microvm.nix",
         "type": "github"
       }
@@ -291,7 +293,8 @@
         "nixvim": "nixvim",
         "plasma-manager": "plasma-manager",
         "rust-overlay": "rust-overlay",
-        "sops-nix": "sops-nix"
+        "sops-nix": "sops-nix",
+        "superpowers": "superpowers"
       }
     },
     "rust-overlay": {
@@ -350,6 +353,23 @@
       "original": {
         "type": "git",
         "url": "https://spectrum-os.org/git/spectrum"
+      }
+    },
+    "superpowers": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1793744227,
+        "narHash": "sha256-rP5YsyGuPd9YSW/Fj3aukrq1bLuV+nwwQMK4JaZQgkI=",
+        "owner": "obra",
+        "repo": "superpowers",
+        "rev": "22f0b463e7a5e579904dd6211a520321035526f7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "obra",
+        "ref": "main",
+        "repo": "superpowers",
+        "type": "github"
       }
     },
     "systems": {

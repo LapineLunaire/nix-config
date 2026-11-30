@@ -7,7 +7,7 @@ HOSTS='sparkle camellya kafka'
 CACHE=https://cache.lunaire.moe/lune
 HA_FILE=hosts/sparkle/guests/homeassistant/default.nix
 CURSEFORGE_FILE=pkgs/curseforge/pin.json
-CADDY_FILE=modules/nixos/services/caddy.nix
+CADDY_FILE=modules/nixos/services/caddy-plugin.json
 
 # Without the runner's credential, Nix builds from source instead of failing.
 check_cache() {
@@ -131,7 +131,25 @@ refresh_caddy() {
   fi
   got=$(printf '%s\n' "$err" | sed -n 's/^ *got: *\(sha256-[A-Za-z0-9+/=]\{1,\}\).*/\1/p' | head -1)
   [[ $got =~ ^sha256-[A-Za-z0-9+/]{43}=$ ]]
-  write_pin "$CADDY_FILE" "      hash = \"$got\";"
+  write_pin "$CADDY_FILE" "{\"version\": \"$(jq -er .version "$CADDY_FILE")\", \"hash\": \"$got\"}"
+}
+
+# Move the Caddy DNS plugin to its newest release and refresh its hash, keeping the change only if the plugin builds.
+update_caddy() {
+  local latest version
+  latest=$(git ls-remote --tags --refs https://github.com/caddy-dns/cloudflare | sed -n 's|.*refs/tags/\(v[0-9]*\.[0-9]*\.[0-9]*\)$|\1|p' | sort -V | tail -n 1)
+  [[ $latest =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+  version=$(jq -er .version "$CADDY_FILE")
+  if [ "$latest" = "$version" ]; then
+    return
+  fi
+  if [ "$(printf '%s\n' "$version" "$latest" | sort -V | tail -n 1)" != "$latest" ]; then
+    echo "The Caddy DNS plugin $latest is older than $version, keeping the current version"
+    return
+  fi
+  write_pin "$CADDY_FILE" "{\"version\": \"$latest\", \"hash\": \"$(jq -er .hash "$CADDY_FILE")\"}"
+  refresh_caddy
+  nix build --no-link .#nixosConfigurations.proxy.config.services.caddy.package.src
 }
 
 update_inputs() {
@@ -192,6 +210,7 @@ update() {
 
   attempt 'The Home Assistant digest was not updated' update_ha "$HA_FILE"
   attempt 'CurseForge was not updated' update_curseforge "$CURSEFORGE_FILE"
+  attempt 'The Caddy DNS plugin was not updated' update_caddy "$CADDY_FILE"
   attempt 'Flake inputs were not updated' update_inputs flake.lock "$CADDY_FILE"
 
   if ! git diff --quiet -- "${files[@]}"; then

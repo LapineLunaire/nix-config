@@ -26,7 +26,7 @@
     };
 
     impermanence = {
-      url = "github:nix-community/impermanence";
+      url = "github:nix-community/impermanence/master";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
     };
@@ -50,7 +50,7 @@
     };
 
     microvm = {
-      url = "github:microvm-nix/microvm.nix";
+      url = "github:microvm-nix/microvm.nix/main";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -59,6 +59,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.rust-overlay.follows = "rust-overlay";
       inputs.flake-compat.follows = "flake-compat";
+    };
+
+    # The coding agents' Superpowers plugin.
+    superpowers = {
+      url = "github:obra/superpowers/main";
+      flake = false;
     };
   };
 
@@ -74,6 +80,7 @@
     sops-nix,
     microvm,
     aagl,
+    superpowers,
     ...
   }: let
     systems = ["x86_64-linux" "aarch64-linux" "aarch64-darwin"];
@@ -86,6 +93,11 @@
       guestRegistry = import ./hosts/sparkle/guest-registry.nix;
       tunnelWeb = import ./hosts/sparkle/tunnel-web.nix;
       sparxieWan = import ./hosts/sparxie/wan-net.nix;
+    };
+    # Home Manager users get nixvim and the Superpowers source on NixOS and Darwin alike.
+    homeManagerShared = {
+      home-manager.sharedModules = [nixvim.homeModules.nixvim];
+      home-manager.extraSpecialArgs = {inherit superpowers;};
     };
     # Every NixOS host and guest here gets the shared data, trusts the same client subnets, and applies the same overlay.
     mkSystem = modules:
@@ -107,7 +119,7 @@
       mkSystem (
         [
           home-manager.nixosModules.home-manager
-          {home-manager.sharedModules = [nixvim.homeModules.nixvim];}
+          homeManagerShared
           {host.flakePath = "/persist/nix-config";}
         ]
         ++ modules
@@ -143,7 +155,7 @@
     darwinConfigurations.silverwolf = nix-darwin.lib.darwinSystem {
       modules = [
         home-manager.darwinModules.home-manager
-        {home-manager.sharedModules = [nixvim.homeModules.nixvim];}
+        homeManagerShared
         ./profiles/darwin.nix
         ./hosts/silverwolf
         ./users/carmilla/darwin.nix

@@ -1,23 +1,20 @@
 # Shared by Carmilla and the t3 agent user.
-{pkgs, ...}: let
-  # programs.codex names the plugin after the derivation.
-  superpowers = pkgs.fetchFromGitHub {
+{superpowers, ...}: let
+  # flake.lock pins the source. programs.codex names the plugin after its store path, so give it the plugin's name.
+  plugin = builtins.path {
+    path = superpowers;
     name = "superpowers";
-    owner = "obra";
-    repo = "superpowers";
-    rev = "v7.0.0";
-    hash = "sha256-UCVI+T7j1Xh1LDkrvnJduis7eHFqrizCyGTWAGW5d6U=";
   };
 in {
   programs.claude-code = {
     enable = true;
     settings.includeCoAuthoredBy = false;
-    plugins.superpowers = superpowers;
+    plugins.superpowers = plugin;
   };
 
   programs.codex = {
     enable = true;
     mutableSettings = true;
-    plugins = [superpowers];
+    plugins = [plugin];
   };
 }

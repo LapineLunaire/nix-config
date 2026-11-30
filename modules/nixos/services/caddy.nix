@@ -41,10 +41,14 @@
 
     services.caddy.enable = true;
 
-    services.caddy.package = pkgs.caddy.withPlugins {
-      plugins = ["github.com/caddy-dns/cloudflare@v0.2.4"];
-      hash = "sha256-rpvV/CHi6aqTqJbMtoSDuOUIENkhOdXwbOiXtOkJEmw=";
-    };
+    # The update workflow sets the version to the plugin's newest release and the hash to match.
+    services.caddy.package = let
+      plugin = lib.importJSON ./caddy-plugin.json;
+    in
+      pkgs.caddy.withPlugins {
+        plugins = ["github.com/caddy-dns/cloudflare@${plugin.version}"];
+        inherit (plugin) hash;
+      };
 
     sops.secrets.${tokenSecret} = {};
     sops.templates."caddy-dns-api-token.env" = {
