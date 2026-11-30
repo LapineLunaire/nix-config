@@ -4,7 +4,7 @@
   lib,
 }: let
   pname = "curseforge";
-  # The update workflow sets the version and hash from https://curseforge.overwolf.com/electron/linux/latest-linux.yml.
+  # The update workflow sets the version and hash in pin.json from https://curseforge.overwolf.com/electron/linux/latest-linux.yml.
   inherit (lib.importJSON ./pin.json) version hash;
   src = fetchurl {
     url = "https://curseforge.overwolf.com/electron/linux/CurseForge-${version}.AppImage";

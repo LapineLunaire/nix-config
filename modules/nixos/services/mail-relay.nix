@@ -2,9 +2,10 @@
   config,
   lib,
   pkgs,
+  mail,
   ...
 }: let
-  inherit (config.host) smtp;
+  inherit (mail) smtp;
 in {
   options.host = {
     sendAlert = lib.mkOption {
@@ -15,9 +16,9 @@ in {
         {
           printf 'Subject: %s: %s\n\n' ${lib.escapeShellArg config.networking.hostName} "$1"
           ${pkgs.coreutils}/bin/cat
-        } | ${config.programs.msmtp.package}/bin/sendmail ${lib.escapeShellArg config.host.alertEmail}
+        } | ${config.programs.msmtp.package}/bin/sendmail ${lib.escapeShellArg mail.alertEmail}
       '';
-      description = "Command that mails its standard input to host.alertEmail, with the host name and its argument as the subject.";
+      description = "Command that mails its standard input to the alert address in hosts/mail.nix, with the host name and its argument as the subject.";
     };
 
     mailOnFailure = lib.mkOption {

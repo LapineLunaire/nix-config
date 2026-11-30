@@ -3,6 +3,7 @@
   lib,
   dmz,
   net,
+  trustedSubnets,
   tunnelWeb,
   web,
   ...
@@ -10,7 +11,7 @@
   services.caddy.virtualHosts = let
     inherit (config.caddy) securityHeaders tlsDns;
     wg = config.host.wireguardTunnel;
-    baseAllow = config.host.trustedSubnets;
+    baseAllow = trustedSubnets.all;
 
     # Serve the same read-only share locally and through the WireGuard tunnel.
     miscFileServer = ''

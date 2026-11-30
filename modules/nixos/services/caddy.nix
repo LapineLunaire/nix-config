@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  mail,
   ...
 }: {
   options.caddy.securityHeaders = lib.mkOption {
@@ -41,7 +42,7 @@
 
     services.caddy.enable = true;
 
-    # The update workflow sets the version to the plugin's newest release and the hash to match.
+    # The update workflow sets the version in caddy-plugin.json to the plugin's newest release and the hash to match.
     services.caddy.package = let
       plugin = lib.importJSON ./caddy-plugin.json;
     in
@@ -60,7 +61,7 @@
     };
     services.caddy.environmentFile = config.sops.templates."caddy-dns-api-token.env".path;
 
-    services.caddy.email = config.host.acmeEmail;
+    services.caddy.email = mail.acmeEmail;
     services.caddy.globalConfig = ''
       key_type p384
       cert_issuer acme {

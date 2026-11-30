@@ -1,5 +1,6 @@
 {
   config,
+  mail,
   net,
   web,
   ...
@@ -29,7 +30,7 @@
   sops.templates."vaultwarden.env" = {
     restartUnits = ["vaultwarden.service"];
     content = let
-      inherit (config.host) smtp;
+      inherit (mail) smtp;
     in ''
       ADMIN_TOKEN=${config.sops.placeholder."vaultwarden-admin-token"}
       DATABASE_URL=postgresql://vaultwarden:${config.sops.placeholder."vaultwarden-db-password"}@${net.vmAddress.postgres}/vaultwarden

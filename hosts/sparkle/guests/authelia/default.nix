@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  mail,
   net,
   web,
   ...
@@ -161,7 +162,7 @@
       };
       access_control.default_policy = "two_factor";
       notifier.smtp = let
-        inherit (config.host) smtp;
+        inherit (mail) smtp;
       in {
         address = "smtp://${smtp.host}:${smtp.port}";
         username = smtp.user;

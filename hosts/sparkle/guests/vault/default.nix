@@ -3,6 +3,7 @@
   lib,
   pkgs,
   net,
+  trustedSubnets,
   ...
 }: {
   imports = [
@@ -58,7 +59,7 @@
 
   networking.firewall.extraInputRules = ''
     ip saddr { ${net.nfsClientsNft} } tcp dport ${toString net.nfsPort} accept
-    ip saddr { ${config.host.trustedSubnetsNft} } tcp dport { 139, 445 } accept
+    ip saddr { ${trustedSubnets.allNft} } tcp dport { 139, 445 } accept
     ip saddr { ${net.discoverySourcesNft} } udp dport { 137, 138 } accept
     ip saddr { ${net.discoverySourcesNft} } tcp dport 5357 accept
     ip daddr 224.0.0.251 udp dport 5353 accept

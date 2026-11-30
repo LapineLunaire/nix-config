@@ -5,6 +5,7 @@
   guestConfigurations,
   guestRegistry,
   net,
+  trustedSubnets,
   web,
   ...
 }: {
@@ -31,7 +32,7 @@
 
   # Filter traffic between taps and sfp0. Traffic to Sparkle itself uses its input firewall.
   networking.nftables.tables.dmz = let
-    trusted = config.host.trustedSubnetsNft;
+    trusted = trustedSubnets.allNft;
     guests = net.tapsNft;
     forgejoSshPorts = lib.concatMapStringsSep ", " toString guestConfigurations.forgejo.config.services.openssh.ports;
     guestMacsNft = lib.concatStringsSep ", " (lib.mapAttrsToList (name: _: "\"${name}\" . ${(lib.head guestConfigurations.${name}.config.microvm.interfaces).mac}") guestRegistry);

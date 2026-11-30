@@ -35,6 +35,7 @@
       url = "github:oxalica/rust-overlay/master";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
     flake-compat.url = "github:NixOS/flake-compat/master";
 
     lanzaboote = {
@@ -87,6 +88,7 @@
     forEachSystem = nixpkgs.lib.genAttrs systems;
     sharedData = {
       trustedSubnets = import ./hosts/trusted-subnets.nix;
+      mail = import ./hosts/mail.nix;
       dmz = import ./hosts/sparkle/dmz-net.nix;
       net = import ./hosts/sparkle/guest-net.nix;
       web = import ./hosts/sparkle/guest-web.nix;
@@ -99,7 +101,7 @@
       home-manager.sharedModules = [nixvim.homeModules.nixvim];
       home-manager.extraSpecialArgs = {inherit superpowers;};
     };
-    # Every NixOS host and guest here gets the shared data, trusts the same client subnets, and applies the same overlay.
+    # Every NixOS host and guest here gets the shared data and applies the same overlay.
     mkSystem = modules:
       nixpkgs.lib.nixosSystem {
         specialArgs = sharedData;
@@ -107,10 +109,7 @@
           [
             impermanence.nixosModules.impermanence
             sops-nix.nixosModules.sops
-            {
-              host.trustedSubnets = sharedData.trustedSubnets.all;
-              nixpkgs.overlays = [(import ./overlays)];
-            }
+            {nixpkgs.overlays = [(import ./overlays)];}
           ]
           ++ modules;
       };

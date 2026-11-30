@@ -1,9 +1,9 @@
-{config, ...}: {
+{mail, ...}: {
   # Refuse to import a root pool still held by another system.
   boot.zfs.forceImportRoot = false;
 
   services.zfs = {
-    zed.settings.ZED_EMAIL_ADDR = [config.host.alertEmail];
+    zed.settings.ZED_EMAIL_ADDR = [mail.alertEmail];
     autoScrub.enable = true;
     trim.enable = true;
     autoSnapshot = {

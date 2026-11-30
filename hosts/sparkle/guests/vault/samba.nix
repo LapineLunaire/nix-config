@@ -1,7 +1,7 @@
 {
-  config,
   lib,
   pkgs,
+  trustedSubnets,
   ...
 }: {
   # Samba uses its own passdb; this Unix account needs no login access.
@@ -39,7 +39,7 @@
         "netbios name" = "vault";
         "security" = "user";
         "server signing" = "mandatory";
-        "hosts allow" = "${lib.concatStringsSep " " config.host.trustedSubnets} 127.0.0.0/8 ::1";
+        "hosts allow" = "${lib.concatStringsSep " " trustedSubnets.all} 127.0.0.0/8 ::1";
         "hosts deny" = "0.0.0.0/0";
         "guest account" = "nobody";
         "map to guest" = "never";

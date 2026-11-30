@@ -1,4 +1,8 @@
-{config, ...}: let
+{
+  config,
+  mail,
+  ...
+}: let
   tokenSecret = config.host.dnsApiTokenSecret;
 in {
   sops.secrets.${tokenSecret} = {};
@@ -15,7 +19,7 @@ in {
       # Match the issuer allowed by the zones' CAA records.
       server = "https://acme-v02.api.letsencrypt.org/directory";
       profile = "shortlived";
-      email = config.host.acmeEmail;
+      email = mail.acmeEmail;
       keyType = "ec384";
       dnsProvider = "cloudflare";
       environmentFile = config.sops.templates."acme-dns-api-token.env".path;

@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  mail,
   net,
   web,
   ...
@@ -37,7 +38,7 @@
   ];
 
   services.forgejo = let
-    inherit (config.host) smtp;
+    inherit (mail) smtp;
   in {
     enable = true;
     package = pkgs.forgejo;

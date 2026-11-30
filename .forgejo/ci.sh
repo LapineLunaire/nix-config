@@ -5,7 +5,7 @@ set -euo pipefail
 # The runner cannot build Sparxie or Silverwolf.
 HOSTS='sparkle camellya kafka'
 CACHE=https://cache.lunaire.moe/lune
-HA_FILE=hosts/sparkle/guests/homeassistant/default.nix
+HA_FILE=hosts/sparkle/guests/homeassistant/pin.json
 CURSEFORGE_FILE=pkgs/curseforge/pin.json
 CADDY_FILE=modules/nixos/services/caddy-plugin.json
 
@@ -96,7 +96,7 @@ update_ha() {
   local digest
   digest=$(skopeo inspect --format '{{.Digest}}' docker://ghcr.io/home-assistant/home-assistant:stable)
   [[ $digest =~ ^sha256:[a-f0-9]{64}$ ]]
-  write_pin "$HA_FILE" "home-assistant/home-assistant@$digest"
+  write_pin "$HA_FILE" "{\"digest\": \"$digest\"}"
 }
 
 update_curseforge() {
