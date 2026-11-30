@@ -22,7 +22,7 @@
   systemd.tmpfiles.settings."20-microvm-volumes" =
     lib.genAttrs (
       lib.unique (lib.concatMap (name:
-        map (volume: builtins.dirOf volume.image) guestConfigurations.${name}.config.microvm.volumes)
+        map (volume: dirOf volume.image) guestConfigurations.${name}.config.microvm.volumes)
       (lib.attrNames guestRegistry))
     ) (_: {
       d = {
