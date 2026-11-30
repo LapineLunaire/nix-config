@@ -31,7 +31,7 @@
     tuwunelPort = lib.head config.services.matrix-tuwunel.settings.global.port;
   in {
     "bunny.enterprises" = mkVhost ''
-      root * ${pkgs.bunny-web}
+      root * ${./bunny-web}
 
       @hostMeta path /.well-known/host-meta
       header @hostMeta Content-Type "application/xrd+xml"

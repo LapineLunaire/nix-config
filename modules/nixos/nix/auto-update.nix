@@ -5,52 +5,30 @@
   ...
 }: let
   inherit (config.host) flakePath;
+  # Checkout owner used for Git operations, and the origin branch verified before each upgrade.
+  owner = "carmilla";
+  branch = "main";
+  # Trust these keys to sign any upgrade, regardless of the principal Git reports.
+  allowedSigners = pkgs.writeText "git-allowed-signers" ''
+    # YubiKey resident keys
+    ${lib.concatMapStringsSep "\n" (key: "* ${key}") (import ../../../users/carmilla/ssh-keys.nix)}
+  '';
+  # Trust this key only for flake input updates and the values in host.autoUpdate.ciPins.
+  ciSigners = pkgs.writeText "git-ci-signers" ''
+    # CI signing key (Forgejo Actions)
+    * ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPVAUGIq89EoX6Edi6iE8tghHeRqbmUmQJJJXcWfa5Nm
+  '';
 in {
-  imports = [
-    ../../shared/host.nix
-    ../services/mail-relay.nix
-  ];
+  imports = [../services/mail-relay.nix];
 
-  options.host.autoUpdate = {
-    owner = lib.mkOption {
-      type = lib.types.str;
-      default = "carmilla";
-      description = "Checkout owner used for Git operations.";
-    };
-
-    branch = lib.mkOption {
-      type = lib.types.str;
-      default = "main";
-      description = "Origin branch verified before each upgrade.";
-    };
-
-    allowedSigners = lib.mkOption {
-      type = lib.types.lines;
-      description = "SSH allowed-signers entries trusted to sign any upgrade.";
-    };
-
-    ciSigners = lib.mkOption {
-      type = lib.types.lines;
-      description = "SSH allowed-signers entries trusted only for flake input updates and the values in ciPins.";
-    };
-
-    ciPins = lib.mkOption {
-      type = lib.types.attrsOf lib.types.str;
-      default = {};
-      description = "Files besides flake.lock that CI-signed commits may change, each mapped to an extended regular expression matching the only text that may change on a line.";
-    };
+  # .forgejo/ci.sh reads these patterns from Sparkle's configuration.
+  options.host.autoUpdate.ciPins = lib.mkOption {
+    type = lib.types.attrsOf lib.types.str;
+    default = {};
+    description = "Files besides flake.lock that CI-signed commits may change, each mapped to an extended regular expression matching the only text that may change on a line.";
   };
 
   config = {
-    # Trust these keys regardless of the principal Git reports.
-    host.autoUpdate.allowedSigners = ''
-      # YubiKey resident keys
-      ${lib.concatMapStringsSep "\n" (key: "* ${key}") (import ../../../users/carmilla/ssh-keys.nix)}
-    '';
-    host.autoUpdate.ciSigners = ''
-      # CI signing key (Forgejo Actions)
-      * ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPVAUGIq89EoX6Edi6iE8tghHeRqbmUmQJJJXcWfa5Nm
-    '';
     host.autoUpdate.ciPins = {
       "modules/nixos/services/caddy.nix" = ''^      hash = "sha256-[A-Za-z0-9+/]{43}=";$'';
       "hosts/sparkle/guests/homeassistant/default.nix" = "home-assistant/home-assistant@sha256:[a-f0-9]{64}";
@@ -71,9 +49,6 @@ in {
     # Keep the deployed commit writable only by root.
     systemd.services.nixos-upgrade.serviceConfig.StateDirectory = "nixos-upgrade";
     systemd.services.nixos-upgrade.script = let
-      inherit (config.host.autoUpdate) owner branch;
-      allowedSigners = pkgs.writeText "git-allowed-signers" config.host.autoUpdate.allowedSigners;
-      ciSigners = pkgs.writeText "git-ci-signers" config.host.autoUpdate.ciSigners;
       deployedRev = "/var/lib/nixos-upgrade/deployed-rev";
       jq = "${pkgs.jq}/bin/jq";
       # Joined at the indentation of the case arms they sit among.

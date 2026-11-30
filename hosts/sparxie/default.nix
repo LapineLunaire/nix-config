@@ -5,17 +5,10 @@
   ...
 }: {
   imports = [
-    ../../modules/nixos/system/boot.nix
-    ../../modules/nixos/networking/ssh-ip-whitelist.nix
-    ../../modules/nixos/services/zfs.nix
-    ../../modules/nixos/services/mail-relay.nix
-    ../../modules/nixos/services/borg-backup.nix
     ../../modules/nixos/networking/wireguard-tunnel.nix
     ../../modules/nixos/services/caddy.nix
-    ../../modules/nixos/nix/auto-update.nix
-    ../../modules/nixos/system/tmpfs-root.nix
     ./hardware-configuration.nix
-    ../../modules/nixos/system/persistence.nix
+    ./ssh-ip-whitelist.nix
     ./services/database.nix
     ./services/certificates.nix
     ./services/ejabberd.nix

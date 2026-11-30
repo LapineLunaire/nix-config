@@ -3,8 +3,6 @@
   pkgs,
   ...
 }: {
-  imports = [../../modules/nixos/nix/auto-update.nix];
-
   # The encrypted root pool requires an interactive unlock; reboot manually for kernel updates.
   system.autoUpgrade.allowReboot = false;
   systemd.services.nixos-upgrade.serviceConfig.ExecStartPost =

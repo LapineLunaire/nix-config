@@ -1,6 +1,4 @@
 {config, ...}: {
-  imports = [../../shared/host.nix];
-
   # Refuse to import a root pool still held by another system.
   boot.zfs.forceImportRoot = false;
 

@@ -58,12 +58,6 @@
         default = "noreply@lunaire.eu";
         description = "SMTP account and sender address.";
       };
-
-      passwordSecret = lib.mkOption {
-        type = lib.types.str;
-        default = "smtp-password";
-        description = "SOPS secret containing the SMTP password.";
-      };
     };
 
     acmeEmail = lib.mkOption {

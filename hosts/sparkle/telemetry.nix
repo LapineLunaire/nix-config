@@ -6,7 +6,6 @@
   ...
 }: {
   imports = [
-    ../../modules/nixos/services/mail-relay.nix
     ../../modules/nixos/services/smartd.nix
   ];
 

@@ -1,16 +1,18 @@
 {
   config,
   lib,
-  consoleKey,
   dmz,
+  guestRegistry,
   net,
   web,
   ...
 }: let
+  name = config.networking.hostName;
+  index = guestRegistry.${name}.index;
   inherit (net) nodeExporterPort;
   proxyAddress = net.vmAddress.proxy;
   monitoringAddress = net.vmAddress.monitoring;
-  proxiedPorts = lib.optional (web.endpoints ? ${config.networking.hostName}) web.endpoints.${config.networking.hostName}.port;
+  proxiedPorts = lib.optional (web.endpoints ? ${name}) web.endpoints.${name}.port;
 in {
   imports = [
     ../../shared/host.nix
@@ -22,8 +24,6 @@ in {
     ../networking/firewall.nix
     ../services/openssh.nix
     ../programs/ghostty-terminfo.nix
-    ../nix/overlays.nix
-    ./host-clock.nix
   ];
 
   options.microvmGuest.egress = lib.mkOption {
@@ -84,7 +84,25 @@ in {
       hypervisor = "cloud-hypervisor";
       vcpu = lib.mkDefault 4;
       mem = lib.mkDefault 2048;
+      vsock.cid = index;
+      interfaces = [
+        {
+          type = "tap";
+          id = name;
+          # Preserve the decimal digits used as the hexadecimal MAC suffix.
+          mac =
+            if index >= 10 && index <= 99
+            then "02:76:96:0e:fe:${toString index}"
+            else throw "microVM index for ${name} must be between 10 and 99";
+        }
+      ];
       shares = [
+        {
+          tag = "state";
+          source = "/persist/vms/${name}";
+          mountPoint = "/persist";
+          proto = "virtiofs";
+        }
         {
           tag = "ro-store";
           source = "/nix/store";
@@ -112,7 +130,8 @@ in {
       settings.PermitRootLogin = lib.mkForce "prohibit-password";
     };
     microvm.vsock.ssh.enable = true;
-    users.users.root.openssh.authorizedKeys.keys = [consoleKey];
+    # Sparkle's SSH host public key.
+    users.users.root.openssh.authorizedKeys.keys = ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMJ+Zb08V2BIx3TnFgha04A55Vo9d0ftNpNvnRgfO3Gk"];
 
     networking.firewall.extraInputRules = lib.mkMerge [
       (lib.mkBefore ''
@@ -121,6 +140,12 @@ in {
       (lib.concatMapStrings (port: "ip saddr ${proxyAddress} tcp dport ${toString port} accept\n") proxiedPorts)
     ];
     networking.useDHCP = false;
+    networking.interfaces.eth0.ipv4.addresses = [
+      {
+        address = net.vmAddress.${name};
+        inherit (dmz) prefixLength;
+      }
+    ];
     # Guest networking requires eth0.
     networking.usePredictableInterfaceNames = false;
     networking.nameservers = [net.vmAddress.dns];
@@ -129,6 +154,20 @@ in {
       interface = "eth0";
     };
 
+    # Follow the host clock through PTP over KVM; otherwise a guest sets its clock only at boot and drifts.
+    boot.kernelModules = ["ptp_kvm"];
+    services.chrony = {
+      enable = true;
+      servers = [];
+      # The guest RTC is emulated, so trimming it has no effect.
+      enableRTCTrimming = false;
+      # Replaced by makestep below: step whenever the clock is off by more than a second, such as after a paused guest resumes.
+      makestep.enable = false;
+      extraConfig = ''
+        refclock PHC /dev/ptp_kvm poll 2
+        makestep 1 -1
+      '';
+    };
     time.timeZone = "UTC";
     system.stateVersion = "26.11";
   };

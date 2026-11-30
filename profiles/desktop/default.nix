@@ -5,6 +5,10 @@
 }: {
   imports = [
     ../nixos.nix
+    ../../modules/nixos/system/secure-boot.nix
+    ../../modules/nixos/system/tuned-kernel.nix
+    ../../modules/nixos/nix/attic-client.nix
+    ../../modules/nixos/networking/trusted-ssh-ingress.nix
     ../../modules/nixos/services/pipewire.nix
     ../../modules/nixos/services/smartd.nix
     ../../modules/nixos/system/zswap.nix
@@ -17,6 +21,12 @@
   console.keyMap = "colemak";
   nix.daemonCPUSchedPolicy = "idle";
   networking.networkmanager.enable = true;
+  boot.extraModprobeConfig = ''
+    options cfg80211 ieee80211_regdom=NL
+  '';
+
+  # Scrubs each btrfs device once, not once per subvolume mount.
+  services.btrfs.autoScrub.enable = true;
 
   # Let WinBox find MikroTik devices on every network.
   networking.firewall = {
@@ -63,6 +73,18 @@
   };
 
   programs.nix-ld.enable = true;
+
+  # Games.
+  environment.systemPackages = [pkgs.protonplus];
+  # Wine and Proton synchronization support.
+  boot.kernelModules = ["ntsync"];
+  environment.sessionVariables = {
+    PROTON_ENABLE_WAYLAND = "1";
+    PROTON_ENABLE_HDR = "1";
+  };
+  programs.gamemode.enable = true;
+  programs.steam.enable = true;
+
   programs.ssh = {
     startAgent = true;
     enableAskPassword = true;

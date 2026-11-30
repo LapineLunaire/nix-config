@@ -5,18 +5,12 @@
   ...
 }: {
   imports = [
-    ../../modules/nixos/system/boot.nix
     ../../modules/nixos/system/secure-boot.nix
     ../../modules/nixos/system/tuned-kernel.nix
-    ../../modules/nixos/services/zfs.nix
     ../../modules/nixos/networking/trusted-ssh-ingress.nix
-    ../../modules/nixos/services/mail-relay.nix
-    ../../modules/nixos/services/borg-backup.nix
     ../../modules/nixos/microvm/host.nix
     ../../modules/nixos/nix/attic-client.nix
-    ../../modules/nixos/system/tmpfs-root.nix
     ./hardware-configuration.nix
-    ../../modules/nixos/system/persistence.nix
     ./interface-names.nix
     ./dmz-bridge.nix
     ./auto-update.nix

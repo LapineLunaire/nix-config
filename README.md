@@ -24,13 +24,13 @@ Linux hosts use `/persist/nix-config`; Silverwolf uses `~/projects/nix-config`.
 
 ## Configuration
 
-The flake exports NixOS desktop and server profiles, a Darwin profile, and reusable NixOS modules. Desktop and server profiles live in `profiles/desktop/` and `profiles/server/`. Both build on the NixOS base in `profiles/nixos.nix`. Camellya, Kafka, Sparkle, and ci-runner pull from one Attic cache, `lune`, set in `modules/nixos/nix/attic-client.nix`, with their shared pull token beside it. Profiles keep simple settings in place and import modules for larger features.
+Desktop and server profiles live in `profiles/desktop/` and `profiles/server/`. Both build on the NixOS base in `profiles/nixos.nix`. Silverwolf uses `profiles/darwin.nix`, and the guests use `modules/nixos/microvm/guest.nix`. Camellya, Kafka, Sparkle, and ci-runner pull from one Attic cache, `lune`, set in `modules/nixos/nix/attic-client.nix`, with their shared pull token beside it. Profiles keep simple settings in place and import modules for larger features.
 
 NixOS modules are grouped by purpose under `modules/nixos/`: system settings, networking, services, programs, desktop settings, Nix maintenance, and microVMs. Shared NixOS and Darwin settings live under `modules/shared/`.
 
-Packages from this repository live under `pkgs/`. The desktop and server profiles add them to `pkgs` with the `additions` overlay in `overlays/`.
+Packages from this repository live under `pkgs/`. Every NixOS host and guest adds them to `pkgs` with the overlay in `overlays/`, which also patches a few nixpkgs packages.
 
-`flake.nix` builds each desktop with `mkDesktop` and each server with `mkServer`, both through `mkHost`, from upstream modules, a system profile, the host's directory, and user configuration. It sets the trusted subnets for every NixOS system and the checkout at `/persist/nix-config` for every Linux host. Hardware, networking, secrets, and per-host user settings live with each host under `hosts/`; the trusted client subnets are in `hosts/trusted-subnets.nix`. `flake.nix` imports these shared data files once, as `sharedData`, and passes them to every NixOS system as module arguments; modules take them as arguments rather than importing the files.
+`flake.nix` builds each desktop with `mkDesktop` and each server with `mkServer`, both through `mkHost`, from upstream modules, a system profile, the host's directory, and user configuration. It sets the trusted subnets and the overlay for every NixOS system and the checkout at `/persist/nix-config` for every Linux host. Hardware, networking, secrets, and per-host user settings live with each host under `hosts/`; the trusted client subnets are in `hosts/trusted-subnets.nix`. `flake.nix` imports these shared data files once, as `sharedData`, and passes them to every NixOS system as module arguments; modules take them as arguments rather than importing the files.
 
 Carmilla's entries share Home Manager programs. Camellya and Kafka share `users/carmilla/desktop.nix` and set their own packages and wallpapers in `hosts/<host>/default.nix`. Silverwolf shares application settings and also uses Homebrew for its macOS application list.
 
@@ -58,4 +58,4 @@ nix fmt --no-write-lock-file -- --check .
 nix flake check --all-systems --no-build --no-write-lock-file --option allow-import-from-derivation false
 ```
 
-The second command evaluates all five host and 15 guest derivations, the formatter, development shells, and exported module definitions. It does not build or activate the systems.
+The second command evaluates all five host and 15 guest derivations, the formatter, and the development shells. It does not build or activate the systems.

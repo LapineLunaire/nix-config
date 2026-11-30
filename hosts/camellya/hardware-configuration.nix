@@ -22,10 +22,7 @@
     allowDiscards = true;
   };
 
-  host.tmpfs = {
-    rootSize = "2G";
-    tmpSize = "16G";
-  };
+  host.tmpfs.tmpSize = "16G";
 
   fileSystems = {
     "/nix" = {

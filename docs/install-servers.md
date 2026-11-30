@@ -51,7 +51,7 @@ blkid /dev/nvme0n1p1
 
 Forgejo runs on Sparkle. Keep a mirror or local clone available for recovery while Sparkle is offline. After cloning from it, point `origin` to this repository before enabling nightly upgrades: Forgejo on Sparkle, and the GitHub mirror `https://github.com/LapineLunaire/nix-config` on Sparxie, which cannot reach Forgejo.
 
-Update the EFI UUID in `hosts/<hostname>/hardware-configuration.nix`, and the dataset names only if the pool name differs from the hostname. If you generated a new host ID, set `networking.hostId` in `hosts/<hostname>/default.nix`. Keep `host.tmpfs`, `neededForBoot` on `/persist`, and the mount options.
+Update the EFI UUID in `hosts/<hostname>/hardware-configuration.nix`, and the dataset names only if the pool name differs from the hostname. If you generated a new host ID, set `networking.hostId` in `hosts/<hostname>/default.nix`. Keep `neededForBoot` on `/persist` and the mount options.
 
 On replacement Sparkle hardware, check `host.kernel.cpu` in `hosts/sparkle/default.nix`, the guest PCI passthrough addresses, and `max_phys_bits` in the vault and homeassistant guests. After [restoring the host key](keys.md#restore-identity-and-state), update the NIC MAC addresses in the `network/ipmi0-mac`, `network/sfp0-mac`, and `network/sfp1-mac` values of `hosts/sparkle/secrets.yaml`.
 
@@ -76,6 +76,6 @@ zpool export <hostname>
 
 The checkout belongs to `carmilla:users`. Root password login is locked, and root cannot log in over SSH. The host does not force-import its root pool, so export it before rebooting. Removing the timer stamps prevents a recovered host from catching up on a missed upgrade or backup immediately after boot; the next scheduled runs still happen.
 
-Copy the hardware, host ID, and SOPS changes to Camellya, Kafka, or Silverwolf, where commit signing is configured. Sign them with a key in `host.autoUpdate.allowedSigners` and push them to `main` before the next upgrade at 04:00 UTC. The upgrade resets the checkout to `origin/main` and would otherwise revert them.
+Copy the hardware, host ID, and SOPS changes to Camellya, Kafka, or Silverwolf, where commit signing is configured. Sign them with a key in `allowedSigners` in `modules/nixos/nix/auto-update.nix` and push them to `main` before the next upgrade at 04:00 UTC. The upgrade resets the checkout to `origin/main` and would otherwise revert them.
 
 Run `reboot`. Sparkle asks for the pool passphrase on every boot; keep that passphrase outside SOPS. After boot, [enroll and verify Sparkle Secure Boot](secure-boot.md#installed-system-enrollment) and [prepare the vault pool](vault.md). Sparxie needs no key enrollment.

@@ -114,7 +114,7 @@ Log in locally as `carmilla` using the password whose hash you stored in SOPS. O
 3. [Set up T3 Code](t3-code.md#setup).
 4. On Kafka, check the built-in display, Wi-Fi, audio, brightness keys, and suspend/resume before relying on the laptop.
 
-Kafka accepts SSH and T3 Code connections from the trusted subnets only on the NetworkManager connections listed in `host.trustedConnections` in `hosts/kafka/default.nix`, which are the home Wi-Fi and the WireGuard VPN. A recreated connection gets a new UUID. Find it with `nmcli -t -f UUID,TYPE connection show` and update the list.
+Kafka accepts SSH and T3 Code connections from the trusted subnets only on the NetworkManager connections listed in `hosts/kafka/trusted-connections.nix`, which are the home Wi-Fi and the WireGuard VPN. A recreated connection gets a new UUID. Find it with `nmcli -t -f UUID,TYPE connection show` and update the list.
 
 Later switches use `nh os switch .` from `/persist/nix-config`; see the [README quick start](../README.md#quick-start).
 

@@ -6,8 +6,6 @@
 }: let
   inherit (config.host) smtp;
 in {
-  imports = [../../shared/host.nix];
-
   options.host = {
     sendAlert = lib.mkOption {
       type = lib.types.package;
@@ -30,7 +28,7 @@ in {
   };
 
   config = {
-    sops.secrets.${smtp.passwordSecret} = {};
+    sops.secrets."smtp-password" = {};
 
     programs.msmtp = {
       enable = true;
@@ -40,7 +38,7 @@ in {
         auth = true;
         tls = true;
         from = smtp.user;
-        passwordeval = "cat ${config.sops.secrets.${smtp.passwordSecret}.path}";
+        passwordeval = "cat ${config.sops.secrets."smtp-password".path}";
       };
     };
 

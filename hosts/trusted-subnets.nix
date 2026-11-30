@@ -4,6 +4,6 @@ let
   noxLan = "10.100.0.0/24";
   noxVpn = "10.1.0.0/24";
 in {
-  inherit lan vpn noxLan noxVpn;
+  inherit lan;
   all = [lan vpn noxLan noxVpn];
 }

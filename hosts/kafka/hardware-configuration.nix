@@ -23,11 +23,6 @@
     allowDiscards = true;
   };
 
-  host.tmpfs = {
-    rootSize = "2G";
-    tmpSize = "4G";
-  };
-
   fileSystems = {
     "/nix" = {
       device = "/dev/mapper/cryptroot";

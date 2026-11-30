@@ -85,10 +85,9 @@
       web = import ./hosts/sparkle/guest-web.nix;
       guestRegistry = import ./hosts/sparkle/guest-registry.nix;
       tunnelWeb = import ./hosts/sparkle/tunnel-web.nix;
-      consoleKey = import ./hosts/sparkle/console-key.nix;
       sparxieWan = import ./hosts/sparxie/wan-net.nix;
     };
-    # Every NixOS host and guest here gets the shared data and trusts the same client subnets.
+    # Every NixOS host and guest here gets the shared data, trusts the same client subnets, and applies the same overlay.
     mkSystem = modules:
       nixpkgs.lib.nixosSystem {
         specialArgs = sharedData;
@@ -96,7 +95,10 @@
           [
             impermanence.nixosModules.impermanence
             sops-nix.nixosModules.sops
-            {host.trustedSubnets = sharedData.trustedSubnets.all;}
+            {
+              host.trustedSubnets = sharedData.trustedSubnets.all;
+              nixpkgs.overlays = [(import ./overlays)];
+            }
           ]
           ++ modules;
       };
@@ -133,49 +135,11 @@
       mkSystem [
         microvm.nixosModules.microvm
         ./modules/nixos/microvm/guest.nix
-        ./modules/nixos/microvm/identity.nix
         {networking.hostName = name;}
         (./hosts/sparkle/guests + "/${name}")
       ])
     sharedData.guestRegistry;
   in {
-    overlays = import ./overlays;
-
-    nixosModules = {
-      desktop = ./profiles/desktop;
-      server = ./profiles/server;
-      boot = ./modules/nixos/system/boot.nix;
-      tuned-kernel = ./modules/nixos/system/tuned-kernel.nix;
-      firewall = ./modules/nixos/networking/firewall.nix;
-      gaming = ./modules/nixos/programs/gaming.nix;
-      secure-boot = {
-        imports = [
-          lanzaboote.nixosModules.lanzaboote
-          ./modules/nixos/system/secure-boot.nix
-        ];
-      };
-      ssh-ip-whitelist = {
-        imports = [
-          sops-nix.nixosModules.sops
-          ./modules/nixos/networking/ssh-ip-whitelist.nix
-        ];
-      };
-      steam-frame = ./modules/nixos/networking/steam-frame.nix;
-      attic-client = {
-        imports = [
-          sops-nix.nixosModules.sops
-          ./modules/nixos/nix/attic-client.nix
-        ];
-        # This flake's systems get web as a special argument; other users get it here.
-        _module.args = {inherit (sharedData) web;};
-      };
-      trusted-ssh-ingress = ./modules/nixos/networking/trusted-ssh-ingress.nix;
-      wireless-regulatory-domain = ./modules/nixos/networking/wireless-regulatory-domain.nix;
-      zfs = ./modules/nixos/services/zfs.nix;
-    };
-
-    darwinModules.base = ./profiles/darwin.nix;
-
     darwinConfigurations.silverwolf = nix-darwin.lib.darwinSystem {
       modules = [
         home-manager.darwinModules.home-manager

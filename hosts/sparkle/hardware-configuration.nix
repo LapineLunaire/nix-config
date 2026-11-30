@@ -13,11 +13,6 @@
   ];
   boot.kernelModules = ["kvm-intel"];
 
-  host.tmpfs = {
-    rootSize = "2G";
-    tmpSize = "4G";
-  };
-
   fileSystems = {
     "/nix" = {
       device = "sparkle/nix";

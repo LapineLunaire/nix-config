@@ -8,11 +8,21 @@
     ../modules/shared/host.nix
     ../modules/shared/nix-settings.nix
     ../modules/nixos/system/security.nix
+    ../modules/nixos/system/tmpfs-root.nix
+    ../modules/nixos/system/persistence.nix
     ../modules/nixos/networking/firewall.nix
     ../modules/nixos/services/openssh.nix
     ../modules/nixos/programs/ghostty-terminfo.nix
-    ../modules/nixos/nix/overlays.nix
   ];
+
+  boot.loader = {
+    systemd-boot = {
+      enable = lib.mkDefault true;
+      # Prevent boot-menu edits such as init=/bin/sh.
+      editor = false;
+    };
+    efi.canTouchEfiVariables = true;
+  };
 
   console = {
     font = "Lat2-Terminus16";

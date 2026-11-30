@@ -1,25 +1,14 @@
 {
   lib,
   pkgs,
-  trustedSubnets,
   ...
 }: {
   imports = [
-    ../../modules/nixos/system/boot.nix
-    ../../modules/nixos/system/secure-boot.nix
-    ../../modules/nixos/system/tuned-kernel.nix
-    ../../modules/nixos/services/btrfs.nix
-    ../../modules/nixos/programs/gaming.nix
-    ../../modules/nixos/networking/steam-frame.nix
-    ../../modules/nixos/nix/attic-client.nix
-    ../../modules/nixos/networking/trusted-ssh-ingress.nix
-    ../../modules/nixos/networking/wireless-regulatory-domain.nix
-    ../../modules/nixos/system/tmpfs-root.nix
     ./hardware-configuration.nix
-    ../../modules/nixos/system/persistence.nix
     ./displays.nix
     ./pipewire.nix
     ./samba-mounts.nix
+    ./steam-frame.nix
   ];
 
   networking.hostName = "camellya";
@@ -27,8 +16,6 @@
   sops.defaultSopsFile = ./secrets.yaml;
 
   host.swapFileSize = 16;
-  host.wirelessRegulatoryDomain = "NL";
-  hardware.steamFrame.lanSubnets = [trustedSubnets.lan];
 
   host.kernel = {
     packages = pkgs.linuxPackages_7_3;

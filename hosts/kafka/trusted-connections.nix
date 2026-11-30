@@ -1,0 +1,49 @@
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}: let
+  # The NetworkManager connections whose interfaces may carry SSH and trusted TCP services from the trusted subnets:
+  # the home Wi-Fi and the WireGuard VPN.
+  uuids = [
+    "ea502939-2dee-417c-929e-6bd1a1c7b794"
+    "6949919a-dabb-4937-9737-e60014ff13c8"
+  ];
+  nmcli = "${config.networking.networkmanager.package}/bin/nmcli";
+  sync = pkgs.writeShellScript "sync-trusted-interfaces" ''
+    set -u
+    elements=""
+    for uuid in ${lib.escapeShellArgs uuids}; do
+      iface=$(${nmcli} -g GENERAL.IP-IFACE connection show --active "$uuid" 2> /dev/null) || continue
+      [ -n "$iface" ] && elements="$elements \"$iface\","
+    done
+    {
+      echo "flush set inet trusted-connections interfaces"
+      [ -z "$elements" ] || echo "add element inet trusted-connections interfaces {$elements }"
+    } | ${pkgs.nftables}/bin/nft -f -
+  '';
+in {
+  # Require a trusted connection too: other networks may reuse trusted subnets.
+  networking.nftables.tables.trusted-connections = {
+    family = "inet";
+    content = ''
+      set interfaces {
+        type ifname
+      }
+
+      chain input {
+        type filter hook input priority filter - 1;
+        tcp dport { ${config.host.trustedPortsNft} } iifname != "lo" iifname != @interfaces drop
+      }
+    '';
+  };
+
+  networking.networkmanager.dispatcherScripts = [{source = sync;}];
+
+  # Loading the rules empties the set, so refill it. Ignore failures while NetworkManager is not running yet at boot.
+  systemd.services.nftables.serviceConfig = {
+    ExecStartPost = lib.mkAfter ["-${sync}"];
+    ExecReload = lib.mkAfter ["-${sync}"];
+  };
+}
