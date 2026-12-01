@@ -10,7 +10,7 @@
     };
 
     nix-darwin = {
-      url = "github:nix-darwin/nix-darwin/master";
+      url = "github:nix-darwin/nix-darwin/nix-darwin-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -56,7 +56,7 @@
     };
 
     aagl = {
-      url = "github:ezKEa/aagl-gtk-on-nix/main";
+      url = "github:ezKEa/aagl-gtk-on-nix/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.rust-overlay.follows = "rust-overlay";
       inputs.flake-compat.follows = "flake-compat";

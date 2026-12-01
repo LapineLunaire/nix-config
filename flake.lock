@@ -13,16 +13,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1794424204,
-        "narHash": "sha256-T7WQ3yqqkEyTric9XNRHNfsHhw39jYVSLv7QhSD+avQ=",
+        "lastModified": 1796085938,
+        "narHash": "sha256-vFx7SRK0BR2PfHU6bVfWJIcFGmSiT6OxnnGJ16PrsB8=",
         "owner": "ezKEa",
         "repo": "aagl-gtk-on-nix",
-        "rev": "0968049e240f2eed9a3e3ee92bc3e06ca41d9b96",
+        "rev": "413d6d32da45f78daf23c8beb5337c01b0bee5c1",
         "type": "github"
       },
       "original": {
         "owner": "ezKEa",
-        "ref": "main",
+        "ref": "release-26.11",
         "repo": "aagl-gtk-on-nix",
         "type": "github"
       }
@@ -179,16 +179,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1795747999,
-        "narHash": "sha256-VTPsIOYem/zQCO1QF3cpa4pLg2EoexjX5R1u3fs3L4k=",
+        "lastModified": 1796092271,
+        "narHash": "sha256-rL+LM0aPvpwlayCez0zAubzyTWYMXF7yGZdAS7H6qOk=",
         "owner": "nix-darwin",
         "repo": "nix-darwin",
-        "rev": "594c680c429be020d7130cc2b17d43c4760d17c7",
+        "rev": "79e0e2699ae38a02a723a8e845582281af79ba36",
         "type": "github"
       },
       "original": {
         "owner": "nix-darwin",
-        "ref": "master",
+        "ref": "nix-darwin-26.11",
         "repo": "nix-darwin",
         "type": "github"
       }
