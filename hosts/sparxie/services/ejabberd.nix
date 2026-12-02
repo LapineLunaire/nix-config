@@ -120,10 +120,14 @@
           transport: udp
           module: ejabberd_stun
           use_turn: true
-          # Replaces the default list, which only holds loopback.
+          # Replaces the default list, which only holds loopback. Relayed traffic to Sparxie's own addresses would come
+          # from Sparxie itself, and IPv4-mapped addresses would reach the IPv4 ranges.
           turn_blacklist:
+            - "0.0.0.0/8"
             - "127.0.0.0/8"
+            - "::/128"
             - "::1/128"
+            - "::ffff:0:0/96"
             - "10.0.0.0/8"
             - "172.16.0.0/12"
             - "192.168.0.0/16"
@@ -131,6 +135,10 @@
             - "169.254.0.0/16"
             - "fc00::/7"
             - "fe80::/10"
+            - "224.0.0.0/4"
+            - "ff00::/8"
+            - "${sparxieWan.ipv4}/32"
+            - "${sparxieWan.ipv6}/128"
           turn_ipv4_address: "${sparxieWan.ipv4}"
           turn_ipv6_address: "${sparxieWan.ipv6}"
           turn_min_port: 49152

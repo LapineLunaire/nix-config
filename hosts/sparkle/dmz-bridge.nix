@@ -35,7 +35,11 @@
     trusted = trustedSubnets.allNft;
     guests = net.tapsNft;
     forgejoSshPorts = lib.concatMapStringsSep ", " toString guestConfigurations.forgejo.config.services.openssh.ports;
-    guestMacsNft = lib.concatStringsSep ", " (lib.mapAttrsToList (name: _: "\"${name}\" . ${(lib.head guestConfigurations.${name}.config.microvm.interfaces).mac}") guestRegistry);
+    guestMac = name: (lib.head guestConfigurations.${name}.config.microvm.interfaces).mac;
+    guestMacsNft = lib.concatStringsSep ", " (lib.mapAttrsToList (name: _: "\"${name}\" . ${guestMac name}") guestRegistry);
+    # Addresses that only Sparkle and its guests use.
+    insideMacsNft = lib.concatStringsSep ", " (map guestMac (lib.attrNames guestRegistry));
+    insideAddressesNft = lib.concatStringsSep ", " ([dmz.hostAddress] ++ lib.attrValues net.vmAddress);
     # Flows without their own destinations exclude these private, multicast and reserved ranges.
     privateSpace = "{ 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16, 224.0.0.0/3 }";
     renderFlow = tap: flow: let
@@ -71,6 +75,11 @@
       # Drop spoofed sources before bridge conntrack (-200) sees them.
       chain antispoof {
         type filter hook prerouting priority -300; policy accept;
+
+        # The allowlists below and in the guests trust these identities, so sfp0 may not claim them.
+        iifname "sfp0" ether saddr { ${insideMacsNft} } goto spoof-drop
+        iifname "sfp0" ether type ip ip saddr { ${insideAddressesNft} } goto spoof-drop
+        iifname "sfp0" ether type arp arp saddr ip { ${insideAddressesNft} } goto spoof-drop
 
         iifname != { ${guests} } accept
 

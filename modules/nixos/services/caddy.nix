@@ -62,7 +62,11 @@
     services.caddy.environmentFile = config.sops.templates."caddy-dns-api-token.env".path;
 
     services.caddy.email = mail.acmeEmail;
+    # Anyone who can reach the admin API can read the configuration and load one that serves Caddy's environment, including the DNS token.
+    # Only the caddy user can open this socket, and reloads find it in the new configuration.
+    systemd.services.caddy.serviceConfig.RuntimeDirectory = "caddy";
     services.caddy.globalConfig = ''
+      admin unix//run/caddy/admin.sock|0600
       key_type p384
       cert_issuer acme {
         dir https://acme-v02.api.letsencrypt.org/directory
