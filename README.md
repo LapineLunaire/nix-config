@@ -7,11 +7,11 @@ NixOS and nix-darwin configuration for Camellya, Kafka, Silverwolf, Sparkle, and
 Run from the host's checkout:
 
 ```sh
-nh os switch .      # Camellya, Kafka, Sparkle, Sparxie
-nh darwin switch .  # Silverwolf
+doas nh os switch -R .  # Camellya, Kafka, Sparkle, Sparxie
+nh darwin switch .      # Silverwolf
 ```
 
-Linux hosts use `/persist/nix-config`; Silverwolf uses `~/projects/nix-config`.
+Linux hosts use `/persist/nix-config`; Silverwolf uses `~/projects/nix-config`. Root owns the Linux checkout, because the servers' upgrade checks run as root in it, so edit it with `doas`. Nix refuses a checkout that another user owns, and nh refuses to run as root without `-R`.
 
 ## Guides
 

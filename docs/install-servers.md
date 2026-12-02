@@ -66,7 +66,6 @@ On a replacement Sparxie VPS, update `hosts/sparxie/wan-net.nix` and the interfa
 
 ```sh
 nixos-install --no-root-passwd --flake /mnt/persist/nix-config#<hostname>
-chown -R 1000:100 /mnt/persist/nix-config
 rm -f /mnt/persist/var/lib/systemd/timers/stamp-nixos-upgrade.timer \
   /mnt/persist/var/lib/systemd/timers/stamp-borgbackup-job-hetzner.timer
 cd /
@@ -74,7 +73,7 @@ umount -R /mnt
 zpool export <hostname>
 ```
 
-The checkout belongs to `carmilla:users`. Root password login is locked, and root cannot log in over SSH. The host does not force-import its root pool, so export it before rebooting. Removing the timer stamps prevents a recovered host from catching up on a missed upgrade or backup immediately after boot; the next scheduled runs still happen.
+The checkout belongs to root, which runs the upgrade checks in it. Root password login is locked, and root cannot log in over SSH. The host does not force-import its root pool, so export it before rebooting. Removing the timer stamps prevents a recovered host from catching up on a missed upgrade or backup immediately after boot; the next scheduled runs still happen.
 
 Copy the hardware, host ID, and SOPS changes to Camellya, Kafka, or Silverwolf, where commit signing is configured. Sign them with a key in `allowedSigners` in `modules/nixos/nix/auto-update.nix` and push them to `main` before the next upgrade at 04:00 UTC. The upgrade resets the checkout to `origin/main` and would otherwise revert them.
 

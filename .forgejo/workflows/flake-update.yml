@@ -20,6 +20,11 @@ jobs:
           ref: ${{ github.ref_name }}
           persist-credentials: false
 
+      # Builds run unsandboxed as the nixbld users, and the runner creates the files through which a step sets later
+      # steps' environment, PATH, and outputs writable by anyone. Only root, which runs the steps, may enter their directory.
+      - name: Protect the step command files
+        run: chmod 700 "${GITHUB_ENV%/*}"
+
       - name: Update and build
         id: update
         env:

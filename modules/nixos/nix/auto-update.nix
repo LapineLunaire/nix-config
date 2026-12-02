@@ -5,8 +5,7 @@
   ...
 }: let
   inherit (config.host) flakePath;
-  # Checkout owner used for Git operations, and the origin branch verified before each upgrade.
-  owner = "carmilla";
+  # The origin branch verified before each upgrade.
   branch = "main";
   # Trust these keys to sign any upgrade, regardless of the principal Git reports.
   allowedSigners = pkgs.writeText "git-allowed-signers" ''
@@ -60,9 +59,9 @@ in {
       # CI may only move locked versions forward on unchanged sources, or change the values in host.autoUpdate.ciPins.
       verifyOriginBranch = pkgs.writeShellScript "verify-origin-${branch}" ''
         set -euo pipefail
-        export HOME=/home/${owner}
+        # Root owns the checkout; Git refuses one that another user owns.
         # Nix ignores replace refs and grafts, so Git must check the same commits Nix builds.
-        git() { ${pkgs.util-linux}/bin/runuser -u ${owner} -- ${pkgs.coreutils}/bin/env GIT_GRAFT_FILE=/dev/null ${pkgs.gitMinimal}/bin/git --no-replace-objects -C ${flakePath} "$@"; }
+        git() { GIT_GRAFT_FILE=/dev/null ${pkgs.gitMinimal}/bin/git --no-replace-objects -C ${flakePath} "$@"; }
 
         refuse() {
           echo "refusing to upgrade: $*" >&2
@@ -168,10 +167,5 @@ in {
         Persistent = true;
       };
     };
-
-    environment.etc."gitconfig".text = ''
-      [safe]
-      directory = ${flakePath}
-    '';
   };
 }
