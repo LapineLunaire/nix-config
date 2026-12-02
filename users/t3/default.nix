@@ -30,6 +30,18 @@ in {
   # Keep the checkout private: agents can read world-readable files.
   systemd.tmpfiles.rules = ["z ${config.host.flakePath} 0700 - - -"];
 
+  # systembus-notify shows this signal from any sender in Carmilla's session, where earlyoom and smartd alerts arrive.
+  services.dbus.packages = [
+    (pkgs.writeTextDir "share/dbus-1/system.d/t3-system-notifications.conf" ''
+      <!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-BUS Bus Configuration 1.0//EN" "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+      <busconfig>
+        <policy user="t3">
+          <deny send_type="signal" send_interface="net.nuetzlich.SystemNotifications"/>
+        </policy>
+      </busconfig>
+    '')
+  ];
+
   home-manager.users.t3 = {config, ...}: {
     imports = [../carmilla/coding-agents.nix];
 

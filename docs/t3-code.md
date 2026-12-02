@@ -65,7 +65,7 @@ It also names changed files that act later. The list is a reminder, not a comple
 - `flake.nix` and `flake.lock`
 - project settings in `.codex`, `.mcp.json`, `.vscode`, and `.zed`
 - `.lfsconfig` and `.gitmodules`
-- in any directory: `.envrc`, `.sops.yaml`, `.gitattributes`, project settings in `.claude`, skills and plugins in `.agents`, and agent instructions in `AGENTS.md`, `AGENTS.override.md`, `CLAUDE.md`, and `CLAUDE.local.md`
+- in any directory: `.envrc` and the `.direnv` profiles that nix-direnv sources, `.sops.yaml`, `.gitattributes`, project settings in `.claude`, skills and plugins in `.agents`, and agent instructions in `AGENTS.md`, `AGENTS.override.md`, `CLAUDE.md`, and `CLAUDE.local.md`
 - any symlink and any submodule
 
 A change under `.forgejo` runs on the runner as soon as you push, with the repository's secrets, including `CI_SIGNING_KEY`, which the servers trust.

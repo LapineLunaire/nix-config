@@ -23,14 +23,15 @@ UPLOAD_PACK = "/etc/profiles/per-user/t3/bin/git-upload-pack"
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]*")
 HOST = re.compile(r"[A-Za-z0-9][A-Za-z0-9.-]*")
 PATH = re.compile(r"/[A-Za-z0-9._/-]+")
-# These act later: Git hooks and the files of hook runners, CI workflows, .envrc when direnv enters its directory, the
-# flake and its development shell, settings and instructions of coding agents and editors, .sops.yaml when secrets are
-# encrypted, .lfsconfig, .gitattributes on how checkouts rewrite files and how diffs are shown, and .gitmodules on where
-# submodules come from. RISKY holds top-level paths, RISKY_STARTS starts of paths, such as lefthook's many config file
-# names, and RISKY_NAMES names of files or directories anywhere.
+# These act later: Git hooks and the files of hook runners, CI workflows, .envrc when direnv enters its directory and
+# the .direnv profiles that nix-direnv sources there, the flake and its development shell, settings and instructions of
+# coding agents and editors, .sops.yaml when secrets are encrypted, .lfsconfig, .gitattributes on how checkouts rewrite
+# files and how diffs are shown, and .gitmodules on where submodules come from. RISKY holds top-level paths,
+# RISKY_STARTS starts of paths, such as lefthook's many config file names, and RISKY_NAMES names of files or
+# directories anywhere.
 RISKY = {b".githooks", b".husky", b".pre-commit-config.yaml", b".forgejo", b".gitea", b".github", b"flake.nix", b"flake.lock", b".codex", b".mcp.json", b".vscode", b".zed", b".lfsconfig", b".gitmodules"}
 RISKY_STARTS = (b"lefthook", b".lefthook", b".config/lefthook")
-RISKY_NAMES = {b".envrc", b".sops.yaml", b".agents", b".claude", b"AGENTS.md", b"AGENTS.override.md", b"CLAUDE.md", b"CLAUDE.local.md", b".gitattributes"}
+RISKY_NAMES = {b".envrc", b".direnv", b".sops.yaml", b".agents", b".claude", b"AGENTS.md", b"AGENTS.override.md", b"CLAUDE.md", b"CLAUDE.local.md", b".gitattributes"}
 # SOPS metadata keys in YAML, JSON, dotenv, and INI files, and the ciphertext SOPS writes. Escapes in YAML or JSON can
 # still hide both.
 SOPS = r"""ENC\[AES256_GCM,|^["']?sops["']?[[:space:]]*:|"sops"[[:space:]]*:|^sops_mac=|^\[sops\]"""
