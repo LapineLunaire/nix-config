@@ -94,13 +94,14 @@ rm -rf /mnt/nix/install-tmp
 Then, on both:
 
 ```sh
+chown -R 1000:100 /mnt/persist/nix-config
 cd /
 umount -R /mnt
 cryptsetup close cryptroot
 reboot
 ```
 
-The checkout belongs to root. Root password login is locked, and root cannot log in over SSH.
+The checkout belongs to `carmilla:users` (UID 1000, GID 100). Root password login is locked, and root cannot log in over SSH.
 
 Installation signs the boot entries. Leave Secure Boot enforcement disabled until the signing keys are enrolled; use the LUKS passphrase for the first boot. The boot-time passphrase prompt and console use Colemak. Plasma also offers the US layout.
 
@@ -115,7 +116,7 @@ Log in locally as `carmilla` using the password whose hash you stored in SOPS. O
 
 Kafka accepts SSH and T3 Code connections from the trusted subnets only on the NetworkManager connections listed in `hosts/kafka/trusted-connections.nix`, which are the home Wi-Fi and the WireGuard VPN. A recreated connection gets a new UUID. Find it with `nmcli -t -f UUID,TYPE connection show` and update the list.
 
-Later switches use `doas nh os switch -R .` from `/persist/nix-config`; see the [README quick start](../README.md#quick-start).
+Later switches use `nh os switch .` from `/persist/nix-config`; see the [README quick start](../README.md#quick-start).
 
 ## Disk usage
 
