@@ -22,9 +22,11 @@ doas systemctl restart microvm@<name>
    ```sh
    mkdir -p /persist/vms/<name>/etc/ssh
    ssh-keygen -t ed25519 -N '' -f /persist/vms/<name>/etc/ssh/ssh_host_ed25519_key
+   install -d -m 0700 /persist/vms/<name>/var/lib/sops-nix
+   nix shell --inputs-from /persist/nix-config nixpkgs#age -c age-keygen -pq -o /persist/vms/<name>/var/lib/sops-nix/key.txt
    ```
 
-   For SOPS, convert the public key with `ssh-to-age`, add the recipient and a creation rule to `.sops.yaml`, and encrypt the secrets for both the guest and Sparkle. Restore keys and state with their numeric owners. Put disk images under `/persist/volumes/<name>`, never inside a guest's writable share, where guest root could redirect them to another guest's image. Sparkle creates each image directory as `microvm:kvm` with mode `0750`. For secret value formats, see [restore identity and state](keys.md#restore-identity-and-state).
+   For SOPS, add the recipient that `age-keygen` printed as `vm_<name>` and a creation rule to `.sops.yaml`, and encrypt the secrets for both the guest and Sparkle. Restore keys and state with their numeric owners. Put disk images under `/persist/volumes/<name>`, never inside a guest's writable share, where guest root could redirect them to another guest's image. Sparkle creates each image directory as `microvm:kvm` with mode `0750`. For secret value formats, see [restore identity and state](keys.md#restore-identity-and-state).
 
 Stage new files with `git add` before evaluating or switching, because a Git-backed flake omits untracked files. Commit the guest, sign it with a key in `allowedSigners` in `modules/nixos/nix/auto-update.nix`, and push it before the next nightly upgrade. The upgrade runs `git reset --hard` to `origin/main`, which also deletes staged files that are not committed.
 

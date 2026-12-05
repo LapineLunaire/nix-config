@@ -46,7 +46,7 @@ nix develop
 alejandra .
 ```
 
-The shell provides uutils, Alejandra, nixd, SOPS, and ssh-to-age on `x86_64-linux`, `aarch64-linux`, and `aarch64-darwin`. Direnv can load it through `.envrc`.
+The shell provides uutils, Alejandra, nixd, SOPS, and age on `x86_64-linux`, `aarch64-linux`, and `aarch64-darwin`. Direnv can load it through `.envrc`.
 
 Entering the shell enables the Git hook that checks staged Nix files with Alejandra before committing.
 

@@ -17,14 +17,14 @@ cryptsetup open /dev/disk/by-partlabel/$host-crypt cryptroot
 
 1. [Mount the existing subvolumes](install-desktop-profile.md#2-mount).
 2. Reuse `/mnt/persist/nix-config`; change into that checkout.
-3. [Restore the SSH host key and secrets](keys.md#host-identity-and-secrets) if needed. The original key decrypts existing secrets without re-encryption.
+3. [Restore the SSH host key, the age key, and secrets](keys.md#host-identity-and-secrets) if needed. The original age key decrypts existing secrets without re-encryption.
 4. [Restore Secure Boot keys and bind-mount persisted `/var/lib`](secure-boot.md#installer-signing-keys) before reinstalling.
 5. [Reinstall and reboot](install-desktop-profile.md#5-install-and-reboot).
 6. Re-enable Secure Boot enforcement and [verify it](secure-boot.md#installed-system-enrollment).
 
-## Lost SSH host key
+## Lost age key
 
-Create a new key and update the SOPS files as described in [If the SSH key is lost](keys.md#if-the-ssh-key-is-lost). The other host is a recipient of both shared files and re-encrypts them for the new key. Camellya also loses its host secrets, which must be recreated from the password manager. Kafka has no host secrets file.
+Create a new age key and update the SOPS files as described in [If the age key is lost](keys.md#if-the-age-key-is-lost). The other host is a recipient of both shared files and re-encrypts them for the new key. Camellya also loses its host secrets, which must be recreated from the password manager. Kafka has no host secrets file.
 
 ## Backups for recovery
 

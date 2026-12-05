@@ -194,7 +194,7 @@
           alejandra
           nixd
           sops
-          ssh-to-age
+          age
         ];
 
         shellHook = ''

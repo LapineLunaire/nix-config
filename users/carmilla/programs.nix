@@ -17,7 +17,7 @@
       rsync
       socat
       sops
-      ssh-to-age
+      age
       whois
       xh
     ])
@@ -128,8 +128,8 @@
       }
       // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
         cp = "cp --reflink=auto --sparse=always";
-        # The host decryption keys require root access.
-        sops = "SOPS_AGE_KEY=\"$(doas cat /etc/ssh/ssh_host_ed25519_key | ssh-to-age -private-key; doas cat ${osConfig.sops.age.keyFile})\" sops";
+        # The host decryption key requires root access.
+        sops = "SOPS_AGE_KEY=\"$(doas cat ${osConfig.sops.age.keyFile})\" sops";
       };
   };
 }

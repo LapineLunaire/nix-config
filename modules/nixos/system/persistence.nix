@@ -24,10 +24,10 @@
     ];
   };
 
-  # sops-nix decrypts with both keys: the X25519 key derived from the SSH host key, and a hybrid post-quantum key
-  # (ML-KEM-768 with X25519) that the host creates on its first activation.
+  # sops-nix decrypts only with a hybrid post-quantum age key (ML-KEM-768 with X25519), which the host creates on its first
+  # activation if it is missing. The SSH host key is not a SOPS recipient.
   sops.age = {
-    sshKeyPaths = ["/persist/etc/ssh/ssh_host_ed25519_key"];
+    sshKeyPaths = [];
     keyFile = "/persist/var/lib/sops-nix/key.txt";
     # Orders the key's creation before sops-nix installs secrets, including those needed for users.
     generateKey = true;
