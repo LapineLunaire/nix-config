@@ -15,7 +15,7 @@
 
   services.postgresql = {
     enable = true;
-    package = pkgs.postgresql_18;
+    package = pkgs.postgresql_19;
     settings = {
       # With a specific address, PostgreSQL stays up on loopback alone if eth0 is not ready. The firewall and pg_hba limit clients.
       listen_addresses = lib.mkForce "*";

@@ -46,7 +46,7 @@
   '';
 
   # pgAdmin uses this pg_dump and pg_restore; keep the version in step with the postgres guest.
-  services.postgresql.package = pkgs.postgresql_18;
+  services.postgresql.package = pkgs.postgresql_19;
 
   systemd.services.pgadmin.serviceConfig.LoadCredential = [
     "oidc_client_secret:${config.sops.secrets."pgadmin-oidc-client-secret".path}"
