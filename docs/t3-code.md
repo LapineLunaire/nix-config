@@ -65,6 +65,7 @@ It also names changed files that act later. The list is a reminder, not a comple
 - `flake.nix` and `flake.lock`
 - project settings in `.codex`, `.mcp.json`, `.vscode`, and `.zed`
 - `.lfsconfig` and `.gitmodules`
+- every file in a directory that Git can take for a bare repository, one that holds `HEAD`, or `objects` and `refs`, because Git reads its `config`. Your Git config sets `safe.bareRepository` to `explicit`, so Git uses such a directory only when `--git-dir` or `GIT_DIR` names it.
 - in any directory: `.envrc` and the `.direnv` profiles that nix-direnv sources, `.sops.yaml`, `.gitattributes`, project settings in `.claude`, skills and plugins in `.agents`, and agent instructions in `AGENTS.md`, `AGENTS.override.md`, `CLAUDE.md`, and `CLAUDE.local.md`
 - any symlink and any submodule
 

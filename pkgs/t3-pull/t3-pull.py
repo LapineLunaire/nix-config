@@ -26,9 +26,9 @@ PATH = re.compile(r"/[A-Za-z0-9._/-]+")
 # These act later: Git hooks and the files of hook runners, CI workflows, .envrc when direnv enters its directory and
 # the .direnv profiles that nix-direnv sources there, the flake and its development shell, settings and instructions of
 # coding agents and editors, .sops.yaml when secrets are encrypted, .lfsconfig, .gitattributes on how checkouts rewrite
-# files and how diffs are shown, and .gitmodules on where submodules come from. RISKY holds top-level paths,
-# RISKY_STARTS starts of paths, such as lefthook's many config file names, and RISKY_NAMES names of files or
-# directories anywhere.
+# files and how diffs are shown, .gitmodules on where submodules come from, and the files of directories that Git can
+# take for a repository, which repository_directories() finds. RISKY holds top-level paths, RISKY_STARTS starts of
+# paths, such as lefthook's many config file names, and RISKY_NAMES names of files or directories anywhere.
 RISKY = {b".githooks", b".husky", b".pre-commit-config.yaml", b".forgejo", b".gitea", b".github", b"flake.nix", b"flake.lock", b".codex", b".mcp.json", b".vscode", b".zed", b".lfsconfig", b".gitmodules"}
 RISKY_STARTS = (b"lefthook", b".lefthook", b".config/lefthook")
 RISKY_NAMES = {b".envrc", b".direnv", b".sops.yaml", b".agents", b".claude", b"AGENTS.md", b"AGENTS.override.md", b"CLAUDE.md", b"CLAUDE.local.md", b".gitattributes"}
@@ -260,6 +260,26 @@ def configured_paths():
     return {b"" if path == "." else os.fsencode(path) for path in found if path != ".." and not path.startswith(("../", ".git/"))}
 
 
+def repository_directories(tree):
+    """Returns the directories in tree that Git can take for a bare repository when it runs in them or below them.
+
+    Git takes a directory that holds HEAD for one when objects and refs are in it or in the directory its commondir file
+    names, and reads config from there. Names are compared casefolded, for case-insensitive checkouts. The top of the
+    work tree has .git, which Git finds first.
+    """
+    # The tree is the user's base plus a diff that show_diff() has limited, so its size follows the user's repository.
+    status, out, err = run("git ls-tree", git_command("ls-tree", "-r", "-t", "-z", "--name-only", tree), limit=256 << 20)
+    if status:
+        die("git ls-tree failed", err)
+    names, spellings = {}, {}
+    for path in filter(None, out.split(b"\0")):
+        top, _, name = path.rpartition(b"/")
+        folded = os.fsdecode(top).casefold()
+        names.setdefault(folded, set()).add(os.fsdecode(name).casefold())
+        spellings.setdefault(folded, set()).add(top)
+    return {top for folded, held in names.items() if folded and ("head" in held or {"objects", "refs"} <= held) for top in spellings[folded]}
+
+
 def risky_files(changed, configured):
     # Git runs hooks from files directly in the hooks directory, which the dirname test covers when that is the top of the
     # work tree. Symlinks can redirect any of the risky paths or their parents. Submodules fetch other repositories.
@@ -470,7 +490,7 @@ def main():
             shown = Visible(sys.stdout.buffer)
             shown.write(git("log", "-1", "--no-color", "--no-decorate", "--no-show-signature", "--no-abbrev-commit", "--encoding=UTF-8", "--format=commit %H%n%n%w(0,4,4)%B", commit).stdout + b"\n")
             shown.write(git("diff", "--stat", *DIFF, base, tree).stdout)
-            if risky := risky_files(changed, configured_paths()):
+            if risky := risky_files(changed, configured_paths() | repository_directories(tree)):
                 shown.write(b"\nThis commit changes files that act later:\n" + lines(risky))
             if encrypted := encrypted_files(base, tree, changed):
                 shown.write(b"\nThis commit changes encrypted files, whose diff shows only ciphertext:\n" + lines(encrypted))
