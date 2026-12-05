@@ -1,7 +1,7 @@
 {
   nixpkgs.hostPlatform = "aarch64-darwin";
   # nix-darwin's own state version counter, not a nixpkgs release.
-  system.stateVersion = 6;
+  system.stateVersion = 7;
   home-manager.users.carmilla.home.stateVersion = "26.11";
 
   networking = {
