@@ -83,6 +83,8 @@ Return to [installation](install-servers.md#3-prepare-identity-and-signing-keys)
 
 Camellya, Kafka, and Silverwolf configure this identity for SSH and Git signing.
 
+The SSH servers on the NixOS hosts and guests accept only hybrid post-quantum key exchange (ML-KEM-768 or NTRU Prime with X25519). OpenSSH clients offer it by default since 9.0; clients without it cannot connect.
+
 Run `ssh-keygen -K` in a separate private directory for each YubiKey. Match the downloaded public key against `users/carmilla/ssh-keys.nix`, then move the selected key pair to:
 
 ```text
