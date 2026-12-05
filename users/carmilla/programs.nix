@@ -66,6 +66,9 @@
       diff.algorithm = "histogram";
       merge.conflictstyle = "zdiff3";
       branch.sort = "-committerdate";
+      # Use a bare repository only when --git-dir or GIT_DIR names it. A directory in a checkout that looks like one
+      # would otherwise be used, and Git would run commands from its config, such as core.fsmonitor.
+      safe.bareRepository = "explicit";
     };
   };
 
