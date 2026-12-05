@@ -4,6 +4,8 @@
 
 Carmilla's Linux login password hash is `carmilla-password-hash` in `users/carmilla/secrets.yaml`, encrypted for Camellya, Kafka, Sparkle, and Sparxie. Create or edit it with `sops users/carmilla/secrets.yaml`. Stage the encrypted file before evaluating the flake. When replacing a host key, update this file's recipients with `sops updatekeys -y users/carmilla/secrets.yaml` using any remaining recipient's identity.
 
+Every NixOS host and guest also creates a hybrid post-quantum age key (ML-KEM-768 with X25519) at `/persist/var/lib/sops-nix/key.txt` on its first activation, and sops-nix decrypts with it as well as with the SSH host key. `.sops.yaml` does not list these keys yet, so losing one loses no secrets; back it up with the SSH host key anyway. Print a host's recipient with `doas sed -n 's/^# public key: //p' /persist/var/lib/sops-nix/key.txt`. On Sparkle, a guest's key is at `/persist/vms/<name>/var/lib/sops-nix/key.txt`.
+
 See [shared secrets](secrets.md) for the profile and service files. When replacing a host or guest key, update the recipients of every shared file that lists it, using an identity that can still decrypt the file. If no identity remains, recreate that file from the password manager. Encrypted values cannot be copied between SOPS files without decrypting and re-encrypting them.
 
 Camellya and Kafka use the steps below. Run them as root in Bash from the installer's checkout at `/mnt/persist/nix-config`, with `<host>` as `camellya` or `kafka`.
@@ -48,7 +50,7 @@ nix --extra-experimental-features 'nix-command flakes' shell --inputs-from . nix
 
 Return to [installation](install-desktop-profile.md#4-prepare-identity-and-signing-keys) or [recovery](recover-desktop-profile.md#reinstall-from-the-installer).
 
-On the installed system, the `sops` shell alias derives the age identity from the root-owned SSH host key through doas.
+On the installed system, the `sops` shell alias loads both root-owned age identities through doas: the one derived from the SSH host key, and the post-quantum key.
 
 ## Restore identity and state
 
@@ -77,7 +79,7 @@ Restore guest keys and application state under `/mnt/persist/vms/` before the fi
 
 Keep passwords and values inserted into configuration templates on one line. File secrets, such as SSH private keys and WireGuard configurations, keep their required multiline format. Follow each application's quoting rules, including Authelia's single-quoted YAML and ejabberd's block scalars. The Attic and Vaultwarden database passwords must be URL-safe, for example `openssl rand -hex 32`. Rotate an application's database password and the matching PostgreSQL role secret together.
 
-Return to [installation](install-servers.md#3-prepare-identity-and-signing-keys) or [server recovery](recover-servers.md). On an installed host, the `sops` shell alias derives the age identity from the SSH host key through doas; that alias is unavailable in the installer.
+Return to [installation](install-servers.md#3-prepare-identity-and-signing-keys) or [server recovery](recover-servers.md). On an installed host, the `sops` shell alias loads the SSH-derived and post-quantum age identities through doas; that alias is unavailable in the installer.
 
 ## YubiKey SSH and Git signing
 

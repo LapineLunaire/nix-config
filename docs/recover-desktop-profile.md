@@ -28,4 +28,4 @@ Create a new key and update the SOPS files as described in [If the SSH key is lo
 
 ## Backups for recovery
 
-Keep secure copies of `/home`, the needed [`/persist` data](../modules/nixos/system/persistence.nix), the SSH host key, and `/var/lib/sbctl`. Persistence alone is not a backup. Keep secret values, the TPM PIN, and the LUKS recovery passphrase in the password manager.
+Keep secure copies of `/home`, the needed [`/persist` data](../modules/nixos/system/persistence.nix), the SSH host key, the [post-quantum age key](keys.md#host-identity-and-secrets), and `/var/lib/sbctl`. Persistence alone is not a backup. Keep secret values, the TPM PIN, and the LUKS recovery passphrase in the password manager.
