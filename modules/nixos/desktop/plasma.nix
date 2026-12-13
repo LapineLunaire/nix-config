@@ -17,6 +17,9 @@
 
   programs.kde-pim.enable = false;
 
+  # Installs the desktop file of Plasma's SSH askpass helper, so the portal finds its app ID.
+  environment.systemPackages = [pkgs.kdePackages.ksshaskpass];
+
   environment.sessionVariables = {
     NIXOS_OZONE_WL = "1";
     QT_QPA_PLATFORM = "wayland;xcb";

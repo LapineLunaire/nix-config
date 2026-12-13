@@ -431,7 +431,11 @@ def main():
         try:
             # Everything on the t3 side, including upload-pack, runs as t3 and is under the agent's control. On this host,
             # the host key is pinned to the one in /etc/ssh. Another host must already be in the user's known hosts.
-            ssh = "ssh -o StrictHostKeyChecking=yes -o ForwardAgent=no -o ForwardX11=no -o ClearAllForwardings=yes -o PermitLocalCommand=no -o ControlMaster=no -o ControlPath=none -o GSSAPIDelegateCredentials=no"
+            ssh = "ssh -o StrictHostKeyChecking=yes -o ForwardAgent=no -o ForwardX11=no -o ClearAllForwardings=yes -o PermitLocalCommand=no -o ControlMaster=no -o ControlPath=none"
+            # SSH without GSSAPI, as on NixOS, warns about GSSAPI options and cannot delegate credentials. ssh -G lists GSSAPI settings only when SSH has it.
+            probe = subprocess.run(["ssh", "-F", "/dev/null", "-G", "127.0.0.1"], stdin=subprocess.DEVNULL, capture_output=True)
+            if probe.returncode or re.search(rb"^gssapi", probe.stdout, re.MULTILINE):
+                ssh += " -o GSSAPIDelegateCredentials=no"
             if host is None:
                 for name in os.listdir("/etc/ssh"):
                     if re.fullmatch(r"ssh_host_.*_key\.pub", name):
