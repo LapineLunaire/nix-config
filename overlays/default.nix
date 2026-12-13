@@ -1,5 +1,6 @@
 final: prev: {
   curseforge = final.callPackage ../pkgs/curseforge {};
+  discord-phoenix = final.callPackage ../pkgs/discord-phoenix {};
   t3-pull = final.callPackage ../pkgs/t3-pull {};
 
   # SSH askpass helpers must execute; /tmp is mounted with noexec.

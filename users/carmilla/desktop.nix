@@ -18,6 +18,7 @@
     home.packages = with pkgs; [
       dino
       discord
+      discord-phoenix
       fluffychat
       high-tide
       krita
