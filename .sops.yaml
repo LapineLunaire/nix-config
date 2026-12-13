@@ -25,6 +25,12 @@ creation_rules:
           - *kafka_host
           - *sparkle_host
           - *vm_ci_runner
+  - path_regex: hosts/sparkle/tunnel-web\.yaml$
+    key_groups:
+      - age:
+          - *sparkle_host
+          - *sparxie_host
+          - *vm_proxy
   - path_regex: hosts/sparkle/smtp\.yaml$
     key_groups:
       - age:

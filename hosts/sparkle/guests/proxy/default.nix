@@ -13,11 +13,14 @@
   host.dnsApiTokenSecret = "lunaire-moe-dns-api-token";
 
   host.wireguardTunnel = {
-    inherit (tunnelWeb) prefixLength;
-    local.ip = tunnelWeb.proxyAddress;
+    inherit (tunnelWeb) prefixLength sopsFile;
+    local = {
+      ip = tunnelWeb.proxyAddress;
+      privateKey = "proxy-private-key";
+    };
     peer = {
       ip = tunnelWeb.sparxieAddress;
-      publicKey = "VjVuhnnTEHuGssQOp0iM1yU0BLT34VWm3k00e8tDkSg=";
+      publicKey = tunnelWeb.sparxiePublicKey;
       endpoint = "${sparxieWan.ipv4}:${toString sparxieWan.wireguardPort}";
     };
   };
@@ -60,5 +63,4 @@
 
   sops.defaultSopsFile = ./secrets.yaml;
   sops.secrets."lunaire-moe-dns-api-token" = {};
-  sops.secrets."wireguard-private-key" = {};
 }

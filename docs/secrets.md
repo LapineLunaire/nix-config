@@ -6,6 +6,7 @@ SOPS files group credentials by their readers. Every recipient can decrypt every
 |---|---|---|
 | `users/carmilla/secrets.yaml` | `carmilla-password-hash` | Camellya, Kafka, Sparkle, Sparxie |
 | `modules/nixos/nix/attic-client.yaml` | `attic-pull-token` | Camellya, Kafka, Sparkle, ci-runner |
+| `hosts/sparkle/tunnel-web.yaml` | `proxy-private-key`, `sparxie-private-key`, `preshared-key` | Sparkle, Sparxie, proxy |
 | `hosts/sparkle/smtp.yaml` | `smtp-password` | Sparkle, Vault, Forgejo, Authelia, Vaultwarden |
 | `hosts/sparkle/guests/attic/database.yaml` | `attic-db-password` | Sparkle, PostgreSQL, Attic |
 | `hosts/sparkle/guests/authelia/database.yaml` | `authelia-db-password` | Sparkle, PostgreSQL, Authelia |

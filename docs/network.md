@@ -84,4 +84,21 @@ HTTP uploads expire after 180 days. TURN refuses to relay to loopback and privat
 
 Sparxie's Caddy serves `bunny.enterprises`, `chat.bunny.enterprises`, `matrix.bunny.enterprises`, and `pub.bunny.enterprises`; ejabberd serves XMPP for `bunny.enterprises`. `pub.bunny.enterprises` requires basic auth and is reverse-proxied over `wg0` to the proxy guest at `10.73.212.0:9000`, where Caddy serves `/srv/misc`, a read-only NFS mount of the vault guest's `/vault/misc`. The proxy firewall allows port 9000 only on `wg0`.
 
-The proxy guest initiates WireGuard to `46.225.108.230:47329` with a 25-second keepalive. Sparxie's tunnel address is `10.73.212.1`, and each peer allows only the other's `/32`. Requests to port 9000 travel inside the tunnel, so the bridge sees only the WireGuard UDP flow and needs no TCP 9000 rule.
+The proxy guest initiates WireGuard to `46.225.108.230:47329` with a 25-second keepalive. Sparxie's tunnel address is `10.73.212.1`, and each peer allows only the other's `/32`. Both peers also mix a preshared key into the handshake, which protects the tunnel against quantum attacks on Curve25519; a peer without the same key cannot connect. Requests to port 9000 travel inside the tunnel, so the bridge sees only the WireGuard UDP flow and needs no TCP 9000 rule.
+
+### Rotate the tunnel keys
+
+`hosts/sparkle/tunnel-web.yaml` holds both private keys and the preshared key, and `hosts/sparkle/tunnel-web.nix` holds both public keys. Each peer can decrypt the other's private key, which gains it nothing: each key is accepted only by the other peer, which already has the file. Encrypting needs no age key, so this works from any checkout. Run it from the repository root inside `nix shell --inputs-from . nixpkgs#wireguard-tools nixpkgs#sops`:
+
+```sh
+proxy=$(wg genkey) sparxie=$(wg genkey)
+printf 'proxy-private-key: %s\nsparxie-private-key: %s\npreshared-key: %s\n' "$proxy" "$sparxie" "$(wg genpsk)" \
+  | command sops --config .sops.yaml encrypt --filename-override hosts/sparkle/tunnel-web.yaml /dev/stdin \
+  > hosts/sparkle/tunnel-web.yaml
+sed -i -e "s|proxyPublicKey = \".*\";|proxyPublicKey = \"$(wg pubkey <<< "$proxy")\";|" \
+  -e "s|sparxiePublicKey = \".*\";|sparxiePublicKey = \"$(wg pubkey <<< "$sparxie")\";|" \
+  hosts/sparkle/tunnel-web.nix
+unset proxy sparxie
+```
+
+The tunnel is down from the moment one side has the new keys until the other follows, so deploy Sparkle and Sparxie together.

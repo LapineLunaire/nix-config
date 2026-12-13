@@ -26,12 +26,15 @@
   host.dnsApiTokenSecret = "bunny-enterprises-dns-api-token";
 
   host.wireguardTunnel = {
-    inherit (tunnelWeb) prefixLength;
+    inherit (tunnelWeb) prefixLength sopsFile;
     listenPort = sparxieWan.wireguardPort;
-    local.ip = tunnelWeb.sparxieAddress;
+    local = {
+      ip = tunnelWeb.sparxieAddress;
+      privateKey = "sparxie-private-key";
+    };
     peer = {
       ip = tunnelWeb.proxyAddress;
-      publicKey = "fU36EC/ymy4d1XwJCfqAXKEX8dRK/WuMFBbh6OtKBRM=";
+      publicKey = tunnelWeb.proxyPublicKey;
     };
   };
 
