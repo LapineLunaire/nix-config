@@ -25,6 +25,25 @@ final: prev: {
     patches = (old.patches or []) ++ [./patches/dino-scram.patch];
   });
 
+  # Discord loads its bundled modules only when build_info.json sets these keys. Remove this once nixos-26.11 has nixpkgs PR 596428.
+  # Discord also keeps module data, such as crash and voice logs, under localModulesRoot, so it cannot write them in the store.
+  discord =
+    if prev.stdenv.hostPlatform.isLinux
+    then
+      prev.discord.override {
+        unwrappedDiscord = prev.discord.unwrappedDiscord.overrideAttrs (old: {
+          nativeBuildInputs = old.nativeBuildInputs ++ [final.jq];
+          postInstall =
+            (old.postInstall or "")
+            + ''
+              buildInfo="$out/opt/Discord/resources/build_info.json"
+              jq --arg modules "$out/opt/Discord/modules" '.disableUpdater = true | .localModulesRoot = $modules' "$buildInfo" > build_info.json
+              mv build_info.json "$buildInfo"
+            '';
+        });
+      }
+    else prev.discord;
+
   # Groups T3 Code's Wayland windows under its launcher instead of the hidden URL handler it writes.
   # The launcher path makes that handler start T3 Code instead of bare Electron.
   t3code = prev.t3code.overrideAttrs (old: {
