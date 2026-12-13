@@ -9,7 +9,7 @@
   runCommand,
 }: let
   pname = "discord-phoenix";
-  # Take the version and hash from https://updates.discord.com/distributions/phoenix/manifests/latest?channel=stable&platform=linux&arch=x64.
+  # The update workflow sets the version and hash in pin.json from https://updates.discord.com/distributions/phoenix/manifests/latest?channel=stable&platform=linux&arch=x64.
   inherit (lib.importJSON ./pin.json) version hash;
   src = fetchurl {
     url = "https://stable.dl2.discordapp.net/distro/phoenix/stable/linux/x64/${version}/full.distro";

@@ -7,6 +7,7 @@ HOSTS='sparkle camellya kafka'
 CACHE=https://cache.lunaire.moe/lune
 HA_FILE=hosts/sparkle/guests/homeassistant/pin.json
 CURSEFORGE_FILE=pkgs/curseforge/pin.json
+DISCORD_FILE=pkgs/discord-phoenix/pin.json
 CADDY_FILE=modules/nixos/services/caddy-plugin.json
 
 # Without the runner's credential, Nix builds from source instead of failing.
@@ -123,6 +124,31 @@ update_curseforge() {
   nix build --no-link .#nixosConfigurations.camellya.pkgs.curseforge
 }
 
+update_discord() {
+  local latest version url hex hash old_version old_hash
+  latest=$(curl --fail --silent --show-error --location 'https://updates.discord.com/distributions/phoenix/manifests/latest?channel=stable&platform=linux&arch=x64')
+  version=$(printf '%s\n' "$latest" | jq -er '.full.host_version | map(tostring) | join(".")')
+  url=$(printf '%s\n' "$latest" | jq -er .full.url)
+  hex=$(printf '%s\n' "$latest" | jq -er .full.package_sha256)
+  if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || [[ ! $hex =~ ^[a-f0-9]{64}$ ]] || [ "$url" != "https://stable.dl2.discordapp.net/distro/phoenix/stable/linux/x64/$version/full.distro" ]; then
+    echo 'Unexpected Discord Phoenix manifest:' >&2
+    printf '%s\n' "$latest" >&2
+    return 1
+  fi
+  hash=$(nix hash convert --hash-algo sha256 --to sri "$hex")
+  old_version=$(jq -er .version "$DISCORD_FILE")
+  old_hash=$(jq -er .hash "$DISCORD_FILE")
+  if [ "$version" = "$old_version" ] && [ "$hash" = "$old_hash" ]; then
+    return
+  fi
+  if [ "$(printf '%s\n' "$old_version" "$version" | sort -V | tail -n 1)" != "$version" ]; then
+    echo "Discord Phoenix $version is older than $old_version, keeping the current version"
+    return
+  fi
+  write_pin "$DISCORD_FILE" "{\"version\": \"$version\", \"hash\": \"$hash\"}"
+  nix build --no-link .#nixosConfigurations.camellya.pkgs.discord-phoenix
+}
+
 refresh_caddy() {
   local err got
   # Keep this source out of the cache: this build must check the plugin hash.
@@ -210,6 +236,7 @@ update() {
 
   attempt 'The Home Assistant digest was not updated' update_ha "$HA_FILE"
   attempt 'CurseForge was not updated' update_curseforge "$CURSEFORGE_FILE"
+  attempt 'Discord Phoenix was not updated' update_discord "$DISCORD_FILE"
   attempt 'The Caddy DNS plugin was not updated' update_caddy "$CADDY_FILE"
   attempt 'Flake inputs were not updated' update_inputs flake.lock "$CADDY_FILE"
 
