@@ -120,7 +120,7 @@
               "applications:com.mitchellh.ghostty.desktop"
               "applications:dev.zed.Zed.desktop"
               "applications:t3code.desktop"
-              "applications:discord.desktop"
+              "applications:com.discord.libdiscord.desktop"
               "applications:im.dino.Dino.desktop"
               "applications:Fluffychat.desktop"
               "applications:proton-mail.desktop"

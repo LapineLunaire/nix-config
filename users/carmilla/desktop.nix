@@ -76,6 +76,7 @@
         // assign browserTypes firefox
         // {
           "x-scheme-handler/claude-cli" = "nix-claude-code-url-handler.desktop";
+          "x-scheme-handler/discord" = "com.discord.libdiscord.desktop";
           "x-scheme-handler/proton-inbox" = "proton-mail.desktop";
         }
         // config.xdg.mimeApps.defaultApplications;
