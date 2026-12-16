@@ -21,6 +21,7 @@ in {
       profile = "shortlived";
       email = mail.acmeEmail;
       keyType = "ec384";
+      accountKeyType = "ec384";
       dnsProvider = "cloudflare";
       environmentFile = config.sops.templates."acme-dns-api-token.env".path;
     };
