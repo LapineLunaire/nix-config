@@ -58,7 +58,7 @@
   };
 
   boot = {
-    kernelPackages = pkgs.linuxPackages_6_18;
+    kernelPackages = pkgs.linuxPackages_7_3;
     # Update ZFS and the kernel together.
     zfs.package = pkgs.zfs_2_4;
   };

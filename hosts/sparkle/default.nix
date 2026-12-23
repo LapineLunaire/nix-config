@@ -28,7 +28,7 @@
   sops.secrets."smtp-password".sopsFile = ./smtp.yaml;
 
   host.kernel = {
-    packages = pkgs.linuxPackages_6_18;
+    packages = pkgs.linuxPackages_7_3;
     cpu = "alderlake";
   };
 
