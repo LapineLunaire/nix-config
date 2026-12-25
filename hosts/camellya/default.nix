@@ -14,7 +14,7 @@
   host.swapFileSize = 16;
 
   host.kernel = {
-    packages = pkgs.linuxPackages_7_3;
+    packages = pkgs.linuxPackages_7_4;
     cpu = "znver5";
   };
 
