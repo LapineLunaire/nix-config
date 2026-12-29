@@ -7,7 +7,7 @@ This guide installs NixOS on Sparkle or Sparxie, on a new disk with ZFS. To repa
 - Use a UEFI NixOS installer for the host's architecture. Its ZFS version must not be newer than 2.4, the version the hosts run.
 - On Sparkle, turn off Secure Boot enforcement before you boot the installer, because the installer is not signed.
 - Run all commands as root in Bash.
-- Replace every `<placeholder>`. `<repo>` is the repository's clone URL, and `<hostname>` is `sparkle` or `sparxie`.
+- Replace every `<placeholder>`. `<repo>` is the repository's clone URL, and `<host>` is `sparkle` or `sparxie`.
 
 ## 1. Partition the disk and create datasets
 
@@ -28,12 +28,12 @@ zpool create -o ashift=12 -o autotrim=on \
   -O normalization=formD -O compression=zstd \
   -O encryption=on -O keylocation=prompt -O keyformat=passphrase \
   -O mountpoint=none \
-  <hostname> /dev/disk/by-id/<disk>-part2
+  <host> /dev/disk/by-id/<disk>-part2
 
-zfs create <hostname>/nix
-zfs create <hostname>/persist
-zfs create <hostname>/home
-zfs set com.sun:auto-snapshot=true <hostname>/persist <hostname>/home
+zfs create <host>/nix
+zfs create <host>/persist
+zfs create <host>/home
+zfs set com.sun:auto-snapshot=true <host>/persist <host>/home
 ```
 
 Change the commands in these cases:
@@ -50,9 +50,9 @@ ZFS takes automatic snapshots of `/persist` and `/home`, and keeps 4 frequent, 2
 mount -t tmpfs -o size=2G,mode=755 none /mnt
 mkdir -p /mnt/{boot,nix,persist,home}
 mount -o umask=0077 /dev/nvme0n1p1 /mnt/boot
-mount -t zfs -o zfsutil <hostname>/nix /mnt/nix
-mount -t zfs -o zfsutil <hostname>/persist /mnt/persist
-mount -t zfs -o zfsutil <hostname>/home /mnt/home
+mount -t zfs -o zfsutil <host>/nix /mnt/nix
+mount -t zfs -o zfsutil <host>/persist /mnt/persist
+mount -t zfs -o zfsutil <host>/home /mnt/home
 git clone <repo> /mnt/persist/nix-config
 cd /mnt/persist/nix-config
 blkid /dev/nvme0n1p1
@@ -65,8 +65,8 @@ Forgejo runs on Sparkle, so it is not available while Sparkle is down. Keep a mi
 
 Then edit the configuration for this hardware:
 
-- In `hosts/<hostname>/hardware-configuration.nix`, set the EFI UUID that `blkid` printed. Change the dataset names only if the pool name is not the host name. Keep `neededForBoot` on `/persist`, and keep the mount options.
-- If you made a new host ID, set `networking.hostId` in `hosts/<hostname>/default.nix`.
+- In `hosts/<host>/hardware-configuration.nix`, set the EFI UUID that `blkid` printed. Change the dataset names only if the pool name is not the host name. Keep `neededForBoot` on `/persist`, and keep the mount options.
+- If you made a new host ID, set `networking.hostId` in `hosts/<host>/default.nix`.
 
 On new Sparkle hardware, also do the following:
 
@@ -84,12 +84,12 @@ On a new Sparxie VPS, update `hosts/sparxie/wan-net.nix`, and the interface name
 ## 4. Install and export the pool
 
 ```sh
-nixos-install --no-root-passwd --flake /mnt/persist/nix-config#<hostname>
+nixos-install --no-root-passwd --flake /mnt/persist/nix-config#<host>
 rm -f /mnt/persist/var/lib/systemd/timers/stamp-nixos-upgrade.timer \
   /mnt/persist/var/lib/systemd/timers/stamp-borgbackup-job-hetzner.timer
 cd /
 umount -R /mnt
-zpool export <hostname>
+zpool export <host>
 ```
 
 - The checkout belongs to root, because root runs the upgrade checks in it.

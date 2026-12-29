@@ -21,14 +21,14 @@ Run these commands as root in Bash, in the installer's checkout at `/mnt/persist
    mount --bind /mnt/persist/var/lib /mnt/var/lib
    ```
 
-3. Only if you need new keys, create them in the persisted directory. Replace `<hostname>` with `camellya`, `kafka`, or `sparkle` to use the sbctl package pinned for that host. The temporary configuration file sets [sbctl's `keydir` and `guid`](https://github.com/Foxboron/sbctl/blob/0.18/docs/sbctl.conf.5.txt):
+3. Only if you need new keys, create them in the persisted directory. Replace `<host>` with `camellya`, `kafka`, or `sparkle` to use the sbctl package pinned for that host. The temporary configuration file sets [sbctl's `keydir` and `guid`](https://github.com/Foxboron/sbctl/blob/0.18/docs/sbctl.conf.5.txt):
 
    ```sh
    cat > /tmp/sbctl-install.yaml <<'EOF'
    keydir: /mnt/persist/var/lib/sbctl/keys
    guid: /mnt/persist/var/lib/sbctl/GUID
    EOF
-   nix --extra-experimental-features 'nix-command flakes' shell '.#nixosConfigurations.<hostname>.pkgs.sbctl' \
+   nix --extra-experimental-features 'nix-command flakes' shell '.#nixosConfigurations.<host>.pkgs.sbctl' \
      -c sbctl --config /tmp/sbctl-install.yaml create-keys
    ```
 
@@ -63,7 +63,7 @@ Sparkle unlocks with its ZFS pool passphrase at boot, so it needs no TPM2 enroll
 
 Do this only after Secure Boot verifies. The commands use Camellya's disk. On Kafka, replace `camellya-crypt` with `kafka-crypt`.
 
-1. Test the LUKS recovery passphrase, then enroll TPM2 with a PIN:
+1. Test the LUKS passphrase, then enroll TPM2 with a PIN:
 
    ```sh
    doas cryptsetup open --test-passphrase /dev/disk/by-partlabel/camellya-crypt
@@ -71,7 +71,7 @@ Do this only after Secure Boot verifies. The commands use Camellya's disk. On Ka
    ```
 
 2. Reboot, and check that the PIN prompt appears.
-3. Keep the PIN and the recovery passphrase.
+3. Keep the PIN and the LUKS passphrase.
 
 The enrollment replaces old TPM tokens and keeps the password slots. Rebuilds do not enroll LUKS tokens.
 

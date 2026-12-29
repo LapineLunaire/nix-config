@@ -47,7 +47,7 @@ Then follow these steps:
 - The writable torrents export maps all users to 3000:3000, so that ID must be able to write the existing torrent content.
 - On the `carmilla` and `misc` shares, Samba accesses all files as `carmilla:users`.
 - The read-only `torrents` share uses the permissions of the user who logs in, so `carmilla` needs read access to the torrent content.
-- ZED mails pool faults on Vault, Sparkle, and Sparxie to `carmilla@lunaire.eu`.
+- ZED mails pool faults on the vault guest, Sparkle, and Sparxie to `carmilla@lunaire.eu`.
 
 ## Recovery
 

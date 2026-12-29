@@ -11,11 +11,11 @@ SOPS files group credentials by the systems that read them. Every recipient of a
 | `users/carmilla/secrets.yaml` | `carmilla-password-hash` | Camellya, Kafka, Sparkle, Sparxie |
 | `modules/nixos/nix/attic-client.yaml` | `attic-pull-token` | Camellya, Kafka, Sparkle, ci-runner |
 | `hosts/sparkle/tunnel-web.yaml` | `proxy-private-key`, `sparxie-private-key`, `preshared-key` | Sparkle, Sparxie, proxy |
-| `hosts/sparkle/smtp.yaml` | `smtp-password` | Sparkle, Vault, Forgejo, Authelia, Vaultwarden |
-| `hosts/sparkle/guests/attic/database.yaml` | `attic-db-password` | Sparkle, PostgreSQL, Attic |
-| `hosts/sparkle/guests/authelia/database.yaml` | `authelia-db-password` | Sparkle, PostgreSQL, Authelia |
-| `hosts/sparkle/guests/forgejo/database.yaml` | `forgejo-db-password` | Sparkle, PostgreSQL, Forgejo |
-| `hosts/sparkle/guests/vaultwarden/database.yaml` | `vaultwarden-db-password` | Sparkle, PostgreSQL, Vaultwarden |
+| `hosts/sparkle/smtp.yaml` | `smtp-password` | Sparkle, vault, forgejo, authelia, vaultwarden |
+| `hosts/sparkle/guests/attic/database.yaml` | `attic-db-password` | Sparkle, postgres, attic |
+| `hosts/sparkle/guests/authelia/database.yaml` | `authelia-db-password` | Sparkle, postgres, authelia |
+| `hosts/sparkle/guests/forgejo/database.yaml` | `forgejo-db-password` | Sparkle, postgres, forgejo |
+| `hosts/sparkle/guests/vaultwarden/database.yaml` | `vaultwarden-db-password` | Sparkle, postgres, vaultwarden |
 
 Secrets for one system live in other files:
 
@@ -58,8 +58,8 @@ Sparxie has its own SMTP password for the same account, in `hosts/sparxie/secret
 
 ## Database passwords
 
-On Sparkle, the application guest and the PostgreSQL guest read each application's database password from the same file.
+On Sparkle, the application guest and the postgres guest read each application's database password from the same file.
 
-- When you update the file, the unit that sets the password restarts on PostgreSQL, and so does the application or its secret template.
+- When you update the file, the unit that sets the password restarts on the postgres guest, and so does the application or its secret template.
 - The guest update must reach both systems. While one VM has restarted and the other has not, their credentials can briefly differ.
 - Change an application's database password and the matching PostgreSQL role secret together.

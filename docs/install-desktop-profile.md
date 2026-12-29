@@ -82,7 +82,7 @@ cd /mnt/persist/nix-config
 ## 4. Prepare identity and signing keys
 
 1. [Restore the SSH host key and the age key, and complete the secrets](keys.md#desktop-identity-and-secrets). Creating the user needs the password hash from SOPS, so do this before you install.
-2. [Restore or create the Secure Boot keys, and bind-mount the persisted `/var/lib`](secure-boot.md#prepare-signing-keys-in-the-installer). Use the host name as `<hostname>`. Lanzaboote needs this mount during installation, also when you restore the keys.
+2. [Restore or create the Secure Boot keys, and bind-mount the persisted `/var/lib`](secure-boot.md#prepare-signing-keys-in-the-installer). Use the host name as `<host>`. Lanzaboote needs this mount during installation, also when you restore the keys.
 
 ## 5. Install and reboot
 

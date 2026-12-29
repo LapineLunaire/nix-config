@@ -10,7 +10,7 @@ This guide repairs Sparkle or Sparxie. It covers two cases: the root pool still 
 - Do not run `zpool upgrade` during recovery.
 - On Sparkle, turn off Secure Boot enforcement before you boot the installer, because the installer is not signed.
 - Run all commands as root in Bash.
-- Replace every `<placeholder>`. `<hostname>` is `sparkle` or `sparxie`.
+- Replace every `<placeholder>`. `<host>` is `sparkle` or `sparxie`.
 - Get the Borg credentials and any missing SOPS values from the password manager. On a configured host, use the [Borg helper](guests.md#borg-backup-and-recovery). In an installer, pass the credentials to Borg yourself, as shown in [Restore from Borg onto new storage](#restore-from-borg-onto-new-storage).
 
 ## Recover an existing pool
@@ -20,11 +20,11 @@ This guide repairs Sparkle or Sparxie. It covers two cases: the root pool still 
 1. Import the pool, and on Sparkle unlock it:
 
    ```sh
-   zpool import -N <hostname>
-   zfs load-key <hostname> # Sparkle only
+   zpool import -N <host>
+   zfs load-key <host> # Sparkle only
    ```
 
-   The installer has a different host ID, so the import fails if the original host did not export the pool. In that case, first make sure that no other system has the pool imported. Then use `zpool import -f -N <hostname>`.
+   The installer has a different host ID, so the import fails if the original host did not export the pool. In that case, first make sure that no other system has the pool imported. Then use `zpool import -f -N <host>`.
 
 2. [Mount the existing datasets](install-servers.md#2-mount-and-configure-hardware). If the checkout still exists, do not clone it again.
 3. Change into the existing checkout at `/mnt/persist/nix-config`.

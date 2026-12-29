@@ -12,4 +12,4 @@ These guides link to the following guides for keys and storage:
 
 - [SSH identity and secrets](keys.md): host keys, age keys, and the YubiKey identity
 - [Secure Boot and TPM2](secure-boot.md): boot signing keys and disk unlock
-- [Vault pool](vault.md): the storage pool of Sparkle's vault guest
+- [Vault pool setup and recovery](vault.md): the storage pool of Sparkle's vault guest

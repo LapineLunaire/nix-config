@@ -103,16 +103,16 @@ Restore the host's SSH key pair to `/mnt/persist/etc/ssh/` and its age key to `/
      -c age-keygen -pq -o /mnt/persist/var/lib/sops-nix/key.txt
    ```
 
-2. Set `<hostname>_host` in `.sops.yaml` to the new age recipient.
+2. Set `<host>_host` in `.sops.yaml` to the new age recipient.
 3. Encrypt the host secrets again with the old age key. Replace `<old-key-file>` with the path to that key:
 
    ```sh
    SOPS_AGE_KEY_FILE=<old-key-file> \
      nix --extra-experimental-features 'nix-command flakes' shell --inputs-from . nixpkgs#sops \
-     -c sops updatekeys -y hosts/<hostname>/secrets.yaml
+     -c sops updatekeys -y hosts/<host>/secrets.yaml
    ```
 
-   If the old age key is lost, create `hosts/<hostname>/secrets.yaml` again from the password manager, with every secret that the host's configuration declares.
+   If the old age key is lost, create `hosts/<host>/secrets.yaml` again from the password manager, with every secret that the host's configuration declares.
 
 On Sparkle, also do the following:
 

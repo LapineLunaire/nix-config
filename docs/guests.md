@@ -1,4 +1,4 @@
-# Guest operations
+# Guest operations and backups
 
 This guide covers Sparkle's microVM guests: how to open a console, add a guest, run CI jobs, and back up and restore guest state.
 

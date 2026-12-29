@@ -2,7 +2,7 @@
 
 This guide repairs an existing installation of Camellya or Kafka. To install on a new disk, follow [Install Camellya or Kafka](install-desktop-profile.md) instead.
 
-## TPM unlock fails
+## TPM2 unlock fails
 
 Unlock the disk with the LUKS passphrase. When Secure Boot verifies again, repeat the [TPM2 enrollment](secure-boot.md#enroll-tpm2).
 
@@ -10,7 +10,7 @@ Unlock the disk with the LUKS passphrase. When Secure Boot verifies again, repea
 
 **Do not partition, format, or create subvolumes. That would erase the existing data.**
 
-Boot an x86_64 NixOS installer in UEFI mode, with Secure Boot turned off for now. Run all commands as root in Bash.
+Boot an x86_64 NixOS installer in UEFI mode, with Secure Boot enforcement turned off. Run all commands as root in Bash.
 
 Set `host` to `camellya` or `kafka`, and unlock the existing disk:
 
@@ -44,4 +44,4 @@ Persistence alone is not a backup. Keep secure copies of:
 - the [post-quantum age key](keys.md#how-hosts-decrypt-secrets)
 - `/var/lib/sbctl`
 
-Keep the secret values, the TPM PIN, and the LUKS recovery passphrase in the password manager.
+Keep the secret values, the TPM PIN, and the LUKS passphrase in the password manager.
