@@ -55,4 +55,14 @@ final: prev: {
         wrapProgram "$out/bin/t3code-desktop" --set-default T3CODE_DESKTOP_LAUNCHER_PATH "$out/bin/t3code-desktop"
       '';
   });
+
+  # Wooting removes old AppImages from its CDN when it releases a new one, so 5.4.2 no longer downloads.
+  # Remove this once nixos-26.11 has wootility 5.4.3 (nixpkgs PR 593907).
+  wootility = prev.wootility.overrideAttrs (finalAttrs: old: {
+    version = "5.4.3";
+    src = final.fetchurl {
+      url = "https://wootility-updates.ams3.cdn.digitaloceanspaces.com/wootility-linux/Wootility-${finalAttrs.version}.AppImage";
+      hash = "sha512-lUdZPhAqk8OrwJRvYNoD0hIOuxg9a6hdVYu3CMLqEA0GmlScj6TLwDsIebcJgIQ1Ez42PfD8B9oE+2dCqnRuRg==";
+    };
+  });
 }
