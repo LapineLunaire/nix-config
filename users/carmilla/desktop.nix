@@ -22,6 +22,7 @@
       fluffychat
       high-tide
       krita
+      magic-wormhole
       minisign
       mission-center
       mpv

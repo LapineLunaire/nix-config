@@ -38,6 +38,6 @@
 
   home-manager.users.carmilla = {pkgs, ...}: {
     imports = [./applications.nix];
-    home.packages = with pkgs; [iina mtr utm];
+    home.packages = with pkgs; [iina magic-wormhole mtr utm];
   };
 }
