@@ -150,8 +150,9 @@ in {
     }
   ];
 
-  # The web UI is reached through a socket on the guest network, passed into the namespace.
-  # The socket follows the namespace because a proxy that cannot start would trip its trigger limit.
+  # Clients reach the web UI through a socket on the guest network, which is passed into the namespace.
+  # The socket starts and stops with the namespace. Otherwise, while the namespace is down, connections would start a
+  # proxy that fails, and the socket would hit its trigger limit.
   systemd.sockets.qbittorrent-webui = {
     wantedBy = ["qbtvpn.service"];
     bindsTo = ["qbtvpn.service"];

@@ -16,9 +16,9 @@
       "zswap.shrinker_enabled=1"
     ];
 
-    # 100 tells the kernel that swapping costs as much as rereading files; 120, two thirds as much.
-    # A cautious value: pages in the compressed pool come back several times faster than a disk read,
-    # but the ones already moved to the swap file do not.
+    # Swappiness 100 tells the kernel that swapping costs as much as rereading files, and 120 that it costs two thirds
+    # as much. This is a cautious value. Pages in the compressed pool come back several times faster than a disk read,
+    # but pages already moved to the swap file do not.
     boot.kernel.sysctl."vm.swappiness" = 120;
 
     # NixOS creates the file with btrfs filesystem mkswapfile, so the subvolume's compression and copy-on-write do not apply to it.

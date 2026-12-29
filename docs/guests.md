@@ -1,22 +1,38 @@
 # Guest operations
 
+This guide covers Sparkle's microVM guests: how to open a console, add a guest, run CI jobs, and back up and restore guest state.
+
 ## Console and restart
 
-Run on Sparkle:
+Run these commands on Sparkle:
 
 ```sh
 doas microvm -s <name>
 doas systemctl restart microvm@<name>
 ```
 
-`microvm -s` opens a root shell over VSOCK, authenticated with Sparkle's SSH host key. A manual host switch installs new guest runners without restarting the guests; the nightly upgrade restarts changed running guests. The `deps` and `database` entries in `hosts/sparkle/guest-registry.nix` order startup but do not wait for the applications to become ready.
+`microvm -s` opens a root shell in the guest over VSOCK. It logs in with Sparkle's SSH host key.
+
+- A manual switch on Sparkle installs the new guest runners, but does not restart the guests.
+- The nightly upgrade restarts the running guests that changed.
+- The `deps` and `database` entries in `hosts/sparkle/guest-registry.nix` set the order in which guests start. They do not wait for the applications to be ready.
 
 ## Add a guest
 
-1. Add its directory under `hosts/sparkle/guests/` and its entry in `hosts/sparkle/guest-registry.nix`, with a unique index from 10 to 99. Do not change existing indices, because they determine each guest's IP address, VSOCK CID, and hexadecimal MAC suffix.
-2. For a web backend, set `web` in the entry, which also generates the DNS records and the firewall rules between proxy and the guest. Proxy serves a vhost for each backend that admits trusted clients and uptime-kuma. For other callers or a custom body, add an entry to `vmVhostOverrides` in `hosts/sparkle/guests/proxy/vhosts.nix`. Declare `microvmGuest.egress`, and add any other ingress to `hosts/sparkle/dmz-bridge.nix` and the guest firewall. See [network access](network.md).
-3. For NFS, set `nfs = true` in the entry, mount the export with `net.nfsMount` from `hosts/sparkle/guest-net.nix`, and add the export to the vault guest.
-4. For a PostgreSQL database, set `database = true` in the entry. That creates a database and role of the guest's name on the postgres guest, starts the guest after postgres, allows it through both firewalls and `pg_hba.conf`, and sets the role's password from `<name>-db-password` in `hosts/sparkle/guests/<name>/database.yaml`. Add a creation rule for that file to `.sops.yaml` with the guest, Sparkle, and postgres as recipients, and create the file. On the guest, declare the secret and point the app at postgres with the guest's name as database and role.
+1. Add the guest's directory under `hosts/sparkle/guests/`, and its entry in `hosts/sparkle/guest-registry.nix`. Give it an index from 10 to 99 that no other guest uses. **Do not change existing indices.** Each index sets the guest's IP address, VSOCK CID, and hexadecimal MAC suffix.
+2. For a web backend, set `web` in the entry.
+   - This also creates the DNS records and the firewall rules between proxy and the guest.
+   - Proxy then serves a vhost for the backend that admits trusted clients and uptime-kuma.
+   - For other callers or a custom vhost body, add an entry to `vmVhostOverrides` in `hosts/sparkle/guests/proxy/vhosts.nix`.
+   - Declare `microvmGuest.egress`. Add any other incoming traffic to `hosts/sparkle/dmz-bridge.nix` and to the guest firewall. See [Network access](network.md).
+3. For NFS, set `nfs = true` in the entry. Mount the export with `net.nfsMount` from `hosts/sparkle/guest-net.nix`, and add the export to the vault guest.
+4. For a PostgreSQL database, set `database = true` in the entry. This does the following:
+   - creates a database and a role with the guest's name on the postgres guest
+   - starts the guest after postgres
+   - allows the guest through both firewalls and `pg_hba.conf`
+   - sets the role's password from `<name>-db-password` in `hosts/sparkle/guests/<name>/database.yaml`
+
+   Add a creation rule for that file to `.sops.yaml`, with the guest, Sparkle, and postgres as recipients, and create the file. On the guest, declare the secret. Point the application at postgres, with the guest's name as the database and role.
 5. Restore the guest's keys and state, or create its identity as root:
 
    ```sh
@@ -26,33 +42,65 @@ doas systemctl restart microvm@<name>
    nix shell --inputs-from /persist/nix-config nixpkgs#age -c age-keygen -pq -o /persist/vms/<name>/var/lib/sops-nix/key.txt
    ```
 
-   For SOPS, add the recipient that `age-keygen` printed as `vm_<name>` and a creation rule to `.sops.yaml`, and encrypt the secrets for both the guest and Sparkle. Restore keys and state with their numeric owners. Put disk images under `/persist/volumes/<name>`, never inside a guest's writable share, where guest root could redirect them to another guest's image. Sparkle creates each image directory as `microvm:kvm` with mode `0750`. For secret value formats, see [restore identity and state](keys.md#restore-identity-and-state).
-
-Stage new files with `git add` before evaluating or switching, because a Git-backed flake omits untracked files. Commit the guest, sign it with a key in `allowedSigners` in `modules/nixos/nix/auto-update.nix`, and push it before the next nightly upgrade. The upgrade runs `git reset --hard` to `origin/main`, which also deletes staged files that are not committed.
+   - For SOPS, add the recipient that `age-keygen` printed to `.sops.yaml` as `vm_<name>`, with a creation rule. Encrypt the secrets for both the guest and Sparkle.
+   - Restore keys and state with their numeric owners.
+   - Put disk images under `/persist/volumes/<name>`. **Never put them in a guest's writable share**, because root in the guest could redirect them to another guest's image. Sparkle creates each image directory as `microvm:kvm` with mode `0750`.
+   - For the format of secret values, see [Secret value formats](secrets.md#secret-value-formats).
+6. Stage the new files with `git add` before you evaluate or switch. A Git-backed flake leaves out untracked files.
+7. Commit the guest, and sign the commit with a key listed in `allowedSigners` in `modules/nixos/nix/auto-update.nix`. Push it before the next nightly upgrade. The upgrade runs `git reset --hard` to `origin/main`, which also deletes staged files that are not committed.
 
 ## CI jobs
 
-The ci-runner guest runs each `nixos` Forgejo Actions job in a fresh Docker container. [image.nix](../hosts/sparkle/guests/ci-runner/image.nix) builds the job image from locked Nixpkgs. The image is part of Sparkle's build and needs no registry. Its fixed `localhost/nix-ci:current` tag moves to each new image, which leaves the previous one untagged for the runner's cleanup.
+The ci-runner guest runs each `nixos` Forgejo Actions job in a new Docker container.
 
-The runner does not register itself. Its UUID, set in [the guest's configuration](../hosts/sparkle/guests/ci-runner/default.nix), and its token, `forgejo-runner-token` in the guest's SOPS file, come from one runner registration in Forgejo. If Forgejo loses that registration, for example after restoring an older database, register a new runner in Forgejo and replace both values.
+### Job image
 
-The runner takes one job at a time, so a job can use all 8 CPUs, 20 GiB RAM, and the swap for large builds. Nix runs up to three builds at once. Update runs and validation runs each queue per branch.
+[image.nix](../hosts/sparkle/guests/ci-runner/image.nix) builds the job image from the locked Nixpkgs. The image is part of Sparkle's build, so it needs no registry. Its tag, `localhost/nix-ci:current`, moves to each new image. The previous image then has no tag, and the runner's cleanup removes it.
 
-Jobs have separate Nix stores, databases, checkouts, and credentials, removed when they finish. Nix runs without a daemon or its build sandbox; Docker and the microVM provide isolation. Builds run as unprivileged `nixbld` users, so builders cannot create `/homeless-shelter`, which makes unsandboxed Nix refuse to build. Jobs are not privileged and get no daemon sockets. Their only mount from the guest is a read-only netrc file with the [read-only cache token](secrets.md). With it they download paths absent from the image, or build them. Signing and publishing credentials come from Forgejo workflow secrets.
+### Runner registration
 
-Before each start, including after a crash, the runner service removes all containers, volumes, and unused networks, loads the image, and removes the old untagged image. Docker in this guest must therefore only run CI jobs. Docker uses a 192 GiB XFS disk, with 32 GiB swap after zram. The disk images live in `/persist/volumes/ci-runner`. Check the guest with `systemctl status docker forgejo-runner-sparkle`.
+The runner does not register itself. Its UUID and its token come from one runner registration in Forgejo:
 
-The guest itself mounts the host store read-only at `/nix/.ro-store` with a tmpfs upper layer at `/nix/.rw-store`. Do not garbage-collect inside the guest, because overlay whiteouts can hide host paths that later generations need. Job stores live in the containers, not in this overlay.
+- The UUID is set in [the guest's configuration](../hosts/sparkle/guests/ci-runner/default.nix).
+- The token is `forgejo-runner-token` in the guest's SOPS file.
+
+If Forgejo loses that registration, for example after you restore an older database, register a new runner in Forgejo and replace both values.
+
+### Resources
+
+The runner takes one job at a time, so a job can use all 8 CPUs, 20 GiB of RAM, and the swap for large builds. Nix runs up to three builds at once. Update runs and validation runs each wait in a queue per branch.
+
+### Isolation
+
+- Each job has its own Nix store, database, checkout, and credentials. They are removed when the job ends.
+- Nix runs without a daemon and without its build sandbox. Docker and the microVM isolate the builds instead.
+- Builds run as unprivileged `nixbld` users. Root builders could create `/homeless-shelter`, and Nix without its sandbox then refuses to build.
+- Jobs are not privileged, and they get no daemon sockets.
+- The only mount from the guest into a job is a read-only netrc file with the [read-only cache token](secrets.md#attic-cache-token). With it, jobs download the paths that the image does not have, or build them.
+- Signing and publishing credentials come from Forgejo workflow secrets.
+
+### Cleanup and storage
+
+Before each start, also after a crash, the runner service removes all containers, volumes, and unused networks, loads the image, and removes the old image that has no tag. So Docker in this guest must only run CI jobs.
+
+- Docker uses a 192 GiB XFS disk.
+- The guest has 32 GiB of disk swap, used after zram.
+- The disk images are in `/persist/volumes/ci-runner`.
+- To check the guest, run `systemctl status docker forgejo-runner-sparkle`.
+
+The guest mounts the host's Nix store read-only at `/nix/.ro-store`, with a tmpfs upper layer at `/nix/.rw-store`. **Do not collect garbage inside the guest.** Overlay whiteouts can hide host paths that later generations need. The job stores live in the containers, not in this overlay.
 
 ## Borg backup and recovery
 
-Sparkle and Sparxie back up a snapshot of `/persist` and keep 7 daily, 4 weekly, and 3 monthly archives. Borg does not cover `/home` or the vault pool; `nixos-install` recreates `/nix`.
+Sparkle and Sparxie back up a snapshot of `/persist`. They keep 7 daily, 4 weekly, and 3 monthly archives.
 
-Sparkle's backup excludes `/persist/volumes/`, which holds the ci-runner Docker and swap images and the homeassistant Docker storage image. Home Assistant's bind-mounted `/config` stays in the backup. Preserve numeric owners when restoring.
+- Borg does not back up `/home` or the vault pool. `nixos-install` creates `/nix` again.
+- Sparkle's backup leaves out `/persist/volumes/`, which holds the ci-runner Docker and swap images and the homeassistant Docker storage image. Home Assistant's bind-mounted `/config` stays in the backup.
+- Borg keeps its security state and cache in `/var/lib/borgbackup/hetzner`. The backup leaves out the cache.
 
-Borg keeps its security state and cache in `/var/lib/borgbackup/hetzner`. The cache is excluded from backups.
+### Use the Borg helper
 
-The `borg-job-hetzner` helper reads the repository, passphrase, SSH key, and pinned host key from the SOPS secrets at runtime:
+The `borg-job-hetzner` helper reads the repository, the passphrase, the SSH key, and the pinned host key from the SOPS secrets when it runs:
 
 ```sh
 doas borg-job-hetzner list
@@ -60,16 +108,20 @@ doas borg-job-hetzner info ::<archive>
 doas borg-job-hetzner check
 ```
 
-The backup job does not create repositories. Initialize a new one with:
+### Create a repository
+
+The backup job does not create repositories. To create a new one, run:
 
 ```sh
 doas borg-job-hetzner init --encryption repokey-blake2
 doas borg-job-hetzner key export :: ~/borg-key
 ```
 
-The repository holds the only copy of the key. Store the exported key with the passphrase in the password manager, then run `doas rm ~/borg-key`.
+The repository holds the only copy of its key. Store the exported key with the passphrase in the password manager. Then run `doas rm ~/borg-key`.
 
-Extract into a separate directory, stop the affected guest, then copy the selected state into `/persist`. Archive paths begin with `mnt/borg-snapshot/`. `--checksum` replaces files whose size and modification time happen to match, and `--delete` removes files missing from the archive:
+### Restore a guest
+
+Preserve numeric owners when you restore. Extract into a separate directory, stop the affected guest, and then copy the state you need into `/persist`. Archive paths start with `mnt/borg-snapshot/`.
 
 ```sh
 mkdir -p ~/borg-restore
@@ -82,13 +134,19 @@ cd ~
 doas rm -rf ~/borg-restore
 ```
 
-For a full host recovery, see [server recovery](recover-servers.md).
+- `--checksum` also replaces files whose size and modification time happen to match.
+- `--delete` removes files that are not in the archive.
 
-The job fails on Borg warnings as well as errors, and each failure mails the last 50 lines of the job log. Only a run that completes creation, pruning, and compaction touches `/var/lib/borgbackup/hetzner/last-success`. At 12:00 UTC, `borgbackup-freshness` mails when that file is missing or more than 24 hours old.
+To recover a whole host, see [Recover Sparkle or Sparxie](recover-servers.md).
 
-On the first of each month the job also runs `borg check --repository-only`, which must pass too. It does not read archive contents; `doas borg-job-hetzner check --verify-data` does, but downloads the whole repository.
+### Failures and checks
 
-To inspect the job:
+- The job fails on Borg warnings as well as on errors. Each failure mails the last 50 lines of the job log.
+- Only a run that finishes creating, pruning, and compacting touches `/var/lib/borgbackup/hetzner/last-success`.
+- At 12:00 UTC, `borgbackup-freshness` sends mail if that file is missing or more than 24 hours old.
+- On the first day of each month, the job also runs `borg check --repository-only`, which must pass too. It does not read the archive contents. `doas borg-job-hetzner check --verify-data` does, but it downloads the whole repository.
+
+To inspect the job, run:
 
 ```sh
 doas systemctl status borgbackup-job-hetzner.timer borgbackup-job-hetzner.service borgbackup-freshness.timer

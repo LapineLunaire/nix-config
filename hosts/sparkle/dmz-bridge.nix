@@ -50,7 +50,7 @@
       portSet = dir: list: lib.optionalString (flow.proto != "icmp" && list != []) " ${flow.proto} ${dir} { ${lib.concatMapStringsSep ", " toString list} }";
       sports = portSet "sport" flow.sourcePorts;
       ports = portSet "dport" flow.ports;
-      # Port matches imply the protocol; unbounded flows need an explicit match.
+      # A port match implies the protocol. A flow without ports needs an explicit protocol match.
       match =
         if flow.proto == "icmp"
         then " icmp type echo-request"

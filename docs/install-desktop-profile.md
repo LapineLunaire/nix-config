@@ -1,8 +1,16 @@
 # Install Camellya or Kafka
 
-Boot an x86_64 NixOS installer in UEFI mode with Secure Boot enforcement disabled. Connect to the network, then run the commands as root in Bash. Replace `<repo>` with the repository URL. Set `host` to `camellya` or `kafka`; the commands below use it.
+This guide installs NixOS on Camellya or Kafka, on a new disk with LUKS encryption and btrfs. To repair an existing installation, follow [Recover Camellya or Kafka](recover-desktop-profile.md) instead.
 
-For recovery of an existing installation, follow [recovery](recover-desktop-profile.md).
+## Before you start
+
+- Boot an x86_64 NixOS installer in UEFI mode, with Secure Boot enforcement turned off.
+- Connect the installer to the network.
+- Run all commands as root in Bash.
+- Replace `<repo>` with the repository's clone URL.
+- Set `host` to `camellya` or `kafka`. The commands use it.
+
+The two hosts differ in these values:
 
 | | Camellya | Kafka |
 |---|---|---|
@@ -13,13 +21,15 @@ For recovery of an existing installation, follow [recovery](recover-desktop-prof
 | Swap file `/persist/swapfile` | 16 GiB | 32 GiB |
 | Host secrets file | `hosts/camellya/secrets.yaml` | none |
 
-The kernel is built for the CPU in `host.kernel.cpu`. On other hardware, review `hosts/<host>/default.nix` and `hardware-configuration.nix`, and on Camellya also `displays.nix`.
+The kernel is built for the CPU set in `host.kernel.cpu`. To install on other hardware, first review `hosts/<host>/default.nix` and `hardware-configuration.nix`. On Camellya, also review `displays.nix`.
 
-NixOS creates the swap file on first boot with the size set by `host.swapFileSize` in `hosts/<host>/default.nix`. Kafka installs to a 256 GB internal SSD.
+NixOS creates the swap file at the first boot. Its size comes from `host.swapFileSize` in `hosts/<host>/default.nix`. Kafka installs to a 256 GB internal SSD.
 
-## 1. Partition and encrypt
+## 1. Partition and encrypt the disk
 
-**The following commands erase the selected disk.** Pick the internal SSD by model and serial from `/dev/disk/by-id`, and set `disk` to it. Keep the LUKS passphrase for recovery.
+**Warning: these commands erase the selected disk.**
+
+The `lsblk` and `ls` commands list the disks. Set `disk` to the internal SSD, which you can tell by its model and serial number. Keep the LUKS passphrase that you choose: you need it for recovery.
 
 ```sh
 host=camellya # or kafka
@@ -47,11 +57,11 @@ umount /mnt
 
 `${host^^}` is the host name in capitals: `CAMELLYA` or `KAFKA`.
 
-Keep the partition and subvolume names as shown; the hardware configuration uses them to mount the filesystems. GPT partition names allow 36 characters, so they carry the host name. FAT volume labels allow only 11 and are not used.
+Keep the partition and subvolume names as shown. The hardware configuration mounts the file systems by these names. GPT partition names can have 36 characters, so they include the host name. FAT volume labels can have only 11, so the configuration does not use them.
 
-## 2. Mount
+## 2. Mount the file systems
 
-The commands use `host` from step 1; set it again in a new shell.
+These commands use `host` from step 1. If you open a new shell, set `host` again.
 
 ```sh
 mount -t tmpfs -o size=2G,mode=755 none /mnt
@@ -62,7 +72,7 @@ mount -o subvol=@persist,compress=zstd:3,noatime,nosuid,nodev /dev/mapper/cryptr
 mount -o subvol=@home,compress=zstd:3,noatime,nosuid,nodev /dev/mapper/cryptroot /mnt/home
 ```
 
-## 3. Checkout
+## 3. Clone the repository
 
 ```sh
 git clone <repo> /mnt/persist/nix-config
@@ -71,18 +81,18 @@ cd /mnt/persist/nix-config
 
 ## 4. Prepare identity and signing keys
 
-1. [Restore the SSH host key and age key, and complete the secrets](keys.md#host-identity-and-secrets). User creation needs the SOPS password hash before installation.
-2. [Restore or create Secure Boot keys and bind-mount persisted `/var/lib`](secure-boot.md#installer-signing-keys), using the host name as `<hostname>`. Lanzaboote needs that mount during installation, including when keys are restored.
+1. [Restore the SSH host key and the age key, and complete the secrets](keys.md#desktop-identity-and-secrets). Creating the user needs the password hash from SOPS, so do this before you install.
+2. [Restore or create the Secure Boot keys, and bind-mount the persisted `/var/lib`](secure-boot.md#prepare-signing-keys-in-the-installer). Use the host name as `<hostname>`. Lanzaboote needs this mount during installation, also when you restore the keys.
 
 ## 5. Install and reboot
 
-On Camellya:
+On Camellya, run:
 
 ```sh
 nixos-install --no-root-passwd --flake /mnt/persist/nix-config#camellya
 ```
 
-On Kafka, which has 16 GiB of RAM, limit the build jobs as `hosts/kafka/default.nix` does and keep temporary build files on disk instead of in the installer's memory:
+Kafka has only 16 GiB of RAM. Its install command limits the build jobs to the same numbers as `hosts/kafka/default.nix`, and keeps temporary build files on disk instead of in the installer's memory:
 
 ```sh
 install -d -m 0700 /mnt/nix/install-tmp
@@ -91,7 +101,7 @@ TMPDIR=/mnt/nix/install-tmp nixos-install --no-root-passwd --no-channel-copy \
 rm -rf /mnt/nix/install-tmp
 ```
 
-Then, on both:
+Then, on both hosts, run:
 
 ```sh
 chown -R 1000:100 /mnt/persist/nix-config
@@ -101,24 +111,25 @@ cryptsetup close cryptroot
 reboot
 ```
 
-The checkout belongs to `carmilla:users` (UID 1000, GID 100). Root password login is locked, and root cannot log in over SSH.
+The checkout now belongs to `carmilla:users` (UID 1000, GID 100). Root cannot log in with a password or over SSH.
 
-Installation signs the boot entries. Leave Secure Boot enforcement disabled until the signing keys are enrolled; use the LUKS passphrase for the first boot. The boot-time passphrase prompt and console use Colemak. Plasma also offers the US layout.
+The installation signs the boot entries. Keep Secure Boot enforcement off until you enroll the signing keys. At the first boot, unlock the disk with the LUKS passphrase. The passphrase prompt and the console use the Colemak layout. Plasma also offers the US layout.
 
-Log in locally as `carmilla` using the password whose hash you stored in SOPS. On Kafka, reconnect Wi-Fi after installation.
+Log in at the console as `carmilla`, with the password whose hash you stored in SOPS. On Kafka, connect to the Wi-Fi again.
 
 ## 6. After the first boot
 
-1. [Enroll and verify Secure Boot](secure-boot.md#installed-system-enrollment), then [enroll TPM2 with a PIN](secure-boot.md#tpm2-enrollment) using `/dev/disk/by-partlabel/camellya-crypt` or `/dev/disk/by-partlabel/kafka-crypt`.
-2. Restore the [YubiKey SSH and Git signing identity](keys.md#yubikey-ssh-and-git-signing).
-3. [Set up T3 Code](t3-code.md#setup).
-4. On Kafka, check the built-in display, Wi-Fi, audio, brightness keys, and suspend/resume before relying on the laptop.
+1. [Enroll and verify the Secure Boot keys](secure-boot.md#enroll-the-signing-keys).
+2. [Enroll TPM2 with a PIN](secure-boot.md#enroll-tpm2). Use `/dev/disk/by-partlabel/camellya-crypt` or `/dev/disk/by-partlabel/kafka-crypt`.
+3. Restore the [YubiKey SSH and Git signing identity](keys.md#yubikey-ssh-and-git-signing).
+4. [Set up T3 Code](t3-code.md#setup).
+5. On Kafka, check the built-in display, Wi-Fi, audio, brightness keys, and suspend and resume before you rely on the laptop.
 
-Kafka accepts SSH and T3 Code connections from the trusted subnets only on the NetworkManager connections listed in `hosts/kafka/trusted-connections.nix`, which are the home Wi-Fi and the WireGuard VPN. A recreated connection gets a new UUID. Find it with `nmcli -t -f UUID,TYPE connection show` and update the list.
+Kafka accepts SSH and T3 Code connections from the trusted subnets only through the NetworkManager connections listed in `hosts/kafka/trusted-connections.nix`. These are the home Wi-Fi and the WireGuard VPN. A connection that you create again gets a new UUID. Find the UUID with `nmcli -t -f UUID,TYPE connection show`, and update the list.
 
-Later switches use `nh os switch .` from `/persist/nix-config`; see the [README quick start](../README.md#quick-start).
+For later switches, run `nh os switch .` in `/persist/nix-config`. See [Quick start](../README.md#quick-start).
 
-## Disk usage
+## Check disk usage
 
 ```sh
 doas btrfs filesystem usage /nix

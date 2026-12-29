@@ -193,9 +193,9 @@ update_inputs() {
   done
 }
 
-# A fresh Bash keeps errexit active inside update functions, even when an attempt fails.
-# Git objects keep snapshots out of temporary directories that builds can write to.
-# built holds the store paths that the update reported on descriptor 3, and only those of the latest attempt.
+# Each attempt runs in a new Bash, so errexit stays on inside the update functions even when the attempt fails.
+# The snapshots are Git objects, so they stay out of temporary directories that builds can write to.
+# built holds the store paths that the latest attempt reported on descriptor 3, or nothing if that attempt failed.
 attempt() {
   local problem=$1 update=$2 path status
   shift 2

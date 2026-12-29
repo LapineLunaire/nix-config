@@ -161,7 +161,8 @@ in {
       servers = [];
       # The guest RTC is emulated, so trimming it has no effect.
       enableRTCTrimming = false;
-      # Replaced by makestep below: step whenever the clock is off by more than a second, such as after a paused guest resumes.
+      # The makestep line below replaces this. It steps the clock whenever it is off by more than a second, such as after
+      # a paused guest resumes.
       makestep.enable = false;
       extraConfig = ''
         refclock PHC /dev/ptp_kvm poll 2

@@ -1,12 +1,19 @@
 # Install Sparkle or Sparxie
 
-Use a UEFI NixOS installer for the target architecture whose ZFS is not newer than the hosts' ZFS 2.4. On Sparkle, disable Secure Boot enforcement before booting unsigned installation media. Run commands as root in Bash. Replace every `<placeholder>`; `<repo>` is this repository’s clone URL and the hostname is `sparkle` or `sparxie`.
+This guide installs NixOS on Sparkle or Sparxie, on a new disk with ZFS. To repair an existing installation, follow [Recover Sparkle or Sparxie](recover-servers.md) instead.
 
-For recovery of an existing installation, follow [server recovery](recover-servers.md).
+## Before you start
 
-## 1. Partition and create datasets
+- Use a UEFI NixOS installer for the host's architecture. Its ZFS version must not be newer than 2.4, the version the hosts run.
+- On Sparkle, turn off Secure Boot enforcement before you boot the installer, because the installer is not signed.
+- Run all commands as root in Bash.
+- Replace every `<placeholder>`. `<repo>` is the repository's clone URL, and `<hostname>` is `sparkle` or `sparxie`.
 
-The examples use `/dev/nvme0n1`, so substitute the actual disk; for `/dev/sda`, the partitions are `/dev/sda1` and `/dev/sda2`. **Partitioning and formatting erase the selected disk.**
+## 1. Partition the disk and create datasets
+
+**Warning: partitioning and formatting erase the selected disk.**
+
+The examples use the disk `/dev/nvme0n1`. Replace it with the actual disk. For `/dev/sda`, the partitions are `/dev/sda1` and `/dev/sda2`.
 
 ```sh
 lsblk
@@ -29,11 +36,13 @@ zfs create <hostname>/home
 zfs set com.sun:auto-snapshot=true <hostname>/persist <hostname>/home
 ```
 
-- Sparxie's pool is unencrypted; omit the `encryption`, `keylocation`, and `keyformat` properties.
-- For a mirror, partition both disks and replace the final device with `mirror /dev/disk/by-id/<disk1>-part2 /dev/disk/by-id/<disk2>-part2`. The EFI partition is not mirrored.
-- `networking.hostId` must differ from every other system's, including the vault guest's. Generate one with `head -c4 /dev/urandom | od -An -tx4 | tr -d ' '`.
+Change the commands in these cases:
 
-Automatic snapshots of `/persist` and `/home` retain 4 frequent, 24 hourly, 7 daily, 4 weekly, and 3 monthly snapshots. They stay on the same pool; [Borg backups](guests.md#borg-backup-and-recovery) cover `/persist` separately.
+- Sparxie's pool is not encrypted. Leave out the `encryption`, `keylocation`, and `keyformat` properties.
+- For a mirror, partition both disks. Replace the last device with `mirror /dev/disk/by-id/<disk1>-part2 /dev/disk/by-id/<disk2>-part2`. The EFI partition is not mirrored.
+- Each system needs its own `networking.hostId`, different from every other system's, including the vault guest's. To make a new one, run `head -c4 /dev/urandom | od -An -tx4 | tr -d ' '`.
+
+ZFS takes automatic snapshots of `/persist` and `/home`, and keeps 4 frequent, 24 hourly, 7 daily, 4 weekly, and 3 monthly snapshots. The snapshots stay on the same pool. [Borg backups](guests.md#borg-backup-and-recovery) cover `/persist` separately.
 
 ## 2. Mount and configure hardware
 
@@ -49,20 +58,30 @@ cd /mnt/persist/nix-config
 blkid /dev/nvme0n1p1
 ```
 
-Forgejo runs on Sparkle. Keep a mirror or local clone available for recovery while Sparkle is offline. After cloning from it, point `origin` to this repository before enabling nightly upgrades: Forgejo on Sparkle, and the GitHub mirror `https://github.com/LapineLunaire/nix-config` on Sparxie, which cannot reach Forgejo.
+Forgejo runs on Sparkle, so it is not available while Sparkle is down. Keep a mirror or a local clone for recovery. If you clone from one, point `origin` back to the main repository before nightly upgrades start:
 
-Update the EFI UUID in `hosts/<hostname>/hardware-configuration.nix`, and the dataset names only if the pool name differs from the hostname. If you generated a new host ID, set `networking.hostId` in `hosts/<hostname>/default.nix`. Keep `neededForBoot` on `/persist` and the mount options.
+- On Sparkle, `origin` is Forgejo.
+- On Sparxie, `origin` is the GitHub mirror `https://github.com/LapineLunaire/nix-config`, because Sparxie cannot reach Forgejo.
 
-On replacement Sparkle hardware, check `host.kernel.cpu` in `hosts/sparkle/default.nix`, the guest PCI passthrough addresses, and `max_phys_bits` in the vault and homeassistant guests. After [restoring the host's age key](keys.md#restore-identity-and-state), update the NIC MAC addresses in the `network/ipmi0-mac`, `network/sfp0-mac`, and `network/sfp1-mac` values of `hosts/sparkle/secrets.yaml`.
+Then edit the configuration for this hardware:
 
-On a replacement Sparxie VPS, update `hosts/sparxie/wan-net.nix` and the interface name and gateways in `hosts/sparxie/default.nix`.
+- In `hosts/<hostname>/hardware-configuration.nix`, set the EFI UUID that `blkid` printed. Change the dataset names only if the pool name is not the host name. Keep `neededForBoot` on `/persist`, and keep the mount options.
+- If you made a new host ID, set `networking.hostId` in `hosts/<hostname>/default.nix`.
+
+On new Sparkle hardware, also do the following:
+
+- Check `host.kernel.cpu` in `hosts/sparkle/default.nix`.
+- Check the PCI addresses that the guests pass through, and `max_phys_bits` in the vault and homeassistant guests.
+- After you [restore the host's age key](keys.md#server-identity-and-state), update the network card MAC addresses in `hosts/sparkle/secrets.yaml`. They are the values `network/ipmi0-mac`, `network/sfp0-mac`, and `network/sfp1-mac`.
+
+On a new Sparxie VPS, update `hosts/sparxie/wan-net.nix`, and the interface name and gateways in `hosts/sparxie/default.nix`.
 
 ## 3. Prepare identity and signing keys
 
-1. [Restore the host identity, secrets and guest state](keys.md#restore-identity-and-state).
-2. On Sparkle, [restore or create Secure Boot keys and bind-mount persisted `/var/lib`](secure-boot.md#installer-signing-keys) before installation. Sparxie uses systemd-boot.
+1. [Restore the host identity, the secrets, and the guest state](keys.md#server-identity-and-state).
+2. On Sparkle, [restore or create the Secure Boot keys, and bind-mount the persisted `/var/lib`](secure-boot.md#prepare-signing-keys-in-the-installer) before you install. Sparxie uses systemd-boot without Secure Boot.
 
-## 4. Install and export
+## 4. Install and export the pool
 
 ```sh
 nixos-install --no-root-passwd --flake /mnt/persist/nix-config#<hostname>
@@ -73,8 +92,26 @@ umount -R /mnt
 zpool export <hostname>
 ```
 
-The checkout belongs to root, which runs the upgrade checks in it. Root password login is locked, and root cannot log in over SSH. The host does not force-import its root pool, so export it before rebooting. Removing the timer stamps prevents a recovered host from catching up on a missed upgrade or backup immediately after boot; the next scheduled runs still happen.
+- The checkout belongs to root, because root runs the upgrade checks in it.
+- Root cannot log in with a password or over SSH.
+- The host does not force the import of its root pool, so export the pool before you reboot.
+- Removing the timer stamps stops a recovered host from running a missed upgrade or backup right after it boots. The next scheduled runs still happen.
 
-Copy the hardware, host ID, and SOPS changes to Camellya, Kafka, or Silverwolf, where commit signing is configured. Sign them with a key in `allowedSigners` in `modules/nixos/nix/auto-update.nix` and push them to `main` before the next upgrade at 04:00 UTC. The upgrade resets the checkout to `origin/main` and would otherwise revert them.
+## 5. Push your changes before 04:00 UTC
 
-Run `reboot`. Sparkle asks for the pool passphrase on every boot; keep that passphrase outside SOPS. After boot, [enroll and verify Sparkle Secure Boot](secure-boot.md#installed-system-enrollment) and [prepare the vault pool](vault.md). Sparxie needs no key enrollment.
+The nightly upgrade at 04:00 UTC resets the checkout to `origin/main`. Unless you push your hardware, host ID, and SOPS changes before then, the upgrade undoes them.
+
+1. Copy the changes to Camellya, Kafka, or Silverwolf, where commit signing is set up.
+2. Sign the commit with a key listed in `allowedSigners` in `modules/nixos/nix/auto-update.nix`.
+3. Push it to `main`.
+
+## 6. Reboot
+
+Run `reboot`.
+
+Sparkle asks for the pool passphrase at every boot. Keep that passphrase outside SOPS. After Sparkle boots:
+
+1. [Enroll and verify the Secure Boot keys](secure-boot.md#enroll-the-signing-keys).
+2. [Prepare the vault pool](vault.md).
+
+Sparxie needs no key enrollment.

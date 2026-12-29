@@ -1,10 +1,10 @@
 # nix-config
 
-NixOS and nix-darwin configuration for Camellya, Kafka, Silverwolf, Sparkle, and Sparxie, including Sparkle’s 15 microVM guests.
+This repository holds the NixOS and nix-darwin configuration for Camellya, Kafka, Silverwolf, Sparkle, and Sparxie, and for Sparkle's 15 microVM guests. All hosts and guests run NixOS 26.11 from the same flake inputs.
 
 ## Quick start
 
-Run from the host's checkout:
+To apply the configuration, run one of these commands in the host's checkout:
 
 ```sh
 nh os switch .          # Camellya, Kafka
@@ -12,7 +12,9 @@ doas nh os switch -R .  # Sparkle, Sparxie
 nh darwin switch .      # Silverwolf
 ```
 
-Linux hosts use `/persist/nix-config`; Silverwolf uses `~/projects/nix-config`. Root owns the servers' checkout, because the upgrade checks run in it, and Nix refuses a checkout that another user owns. nh refuses to run as root without `-R`.
+- The Linux hosts keep the checkout in `/persist/nix-config`. Silverwolf keeps it in `~/projects/nix-config`.
+- On the servers, root owns the checkout, because the upgrade checks run in it, and Nix refuses a checkout that another user owns.
+- nh refuses to run as root without `-R`.
 
 ## Guides
 
@@ -23,21 +25,46 @@ Linux hosts use `/persist/nix-config`; Silverwolf uses `~/projects/nix-config`. 
 - [Shared secrets](docs/secrets.md)
 - [T3 Code](docs/t3-code.md)
 
-## Configuration
+## Where things are
 
-Desktop and server profiles live in `profiles/desktop/` and `profiles/server/`. Both build on the NixOS base in `profiles/nixos.nix`. Silverwolf uses `profiles/darwin.nix`, and the guests use `modules/nixos/microvm/guest.nix`. Camellya, Kafka, Sparkle, and ci-runner pull from one Attic cache, `lune`, set in `modules/nixos/nix/attic-client.nix`, with their shared pull token beside it. Profiles keep simple settings in place and import modules for larger features.
+| Path | Contents |
+|---|---|
+| `flake.nix` | Builds every host from upstream modules, a system profile, the host's directory, and user configuration |
+| `profiles/` | The desktop and server profiles, their shared NixOS base `nixos.nix`, and Silverwolf's `darwin.nix` |
+| `hosts/` | Hardware, networking, secrets, and per-host user settings for each host, and data that several hosts share |
+| `modules/nixos/` | NixOS modules, grouped by purpose: system settings, networking, services, programs, desktop settings, Nix maintenance, and microVMs |
+| `modules/shared/` | Settings that NixOS and Darwin share |
+| `users/` | Carmilla's configuration, and the `t3` user that runs the coding agents |
+| `pkgs/` | Packages from this repository |
+| `overlays/` | The overlay that adds these packages and patches a few nixpkgs packages |
 
-NixOS modules are grouped by purpose under `modules/nixos/`: system settings, networking, services, programs, desktop settings, Nix maintenance, and microVMs. Shared NixOS and Darwin settings live under `modules/shared/`.
+Profiles keep simple settings in place, and import modules for larger features.
 
-Packages from this repository live under `pkgs/`. Every NixOS host and guest adds them to `pkgs` with the overlay in `overlays/`, which also patches a few nixpkgs packages.
+### Hosts and profiles
 
-`flake.nix` builds each desktop with `mkDesktop` and each server with `mkServer`, both through `mkHost`, from upstream modules, a system profile, the host's directory, and user configuration. It sets the overlay for every NixOS system and the checkout at `/persist/nix-config` for every Linux host. Hardware, networking, secrets, and per-host user settings live with each host under `hosts/`; the trusted client subnets are in `hosts/trusted-subnets.nix`, and the SMTP settings and service addresses in `hosts/mail.nix`. `flake.nix` imports these shared data files once, as `sharedData`, and passes them to every NixOS system as module arguments; modules take them as arguments rather than importing the files.
+- `flake.nix` builds each desktop with `mkDesktop` and each server with `mkServer`. Both use `mkHost`.
+- Every NixOS system gets the overlay. Every Linux host keeps its checkout at `/persist/nix-config`.
+- The guests use `modules/nixos/microvm/guest.nix`.
+- Camellya, Kafka, Sparkle, and ci-runner pull from one Attic cache, `lune`. `modules/nixos/nix/attic-client.nix` sets it, and the shared pull token is next to it.
 
-Carmilla's entries share Home Manager programs. Camellya and Kafka share `users/carmilla/desktop.nix` and set their own packages and wallpapers in `hosts/<host>/default.nix`. Silverwolf shares application settings and also uses Homebrew for its macOS application list.
+### Shared data
 
-Camellya and Kafka run the T3 Code server as the separate `t3` user, so coding agents cannot read Carmilla's home, use doas, or reach her YubiKey. Carmilla's desktop app is its client. Agents commit in `t3`'s own clone. Carmilla pulls and signs each commit with `t3-pull`, onto the default branch or onto a pull request's branch, then pushes with Git, after one pull or several. See [T3 Code](docs/t3-code.md).
+Some data files in `hosts/` hold values that several hosts use:
 
-All hosts and guests run NixOS 26.11 from the same flake inputs.
+- `hosts/trusted-subnets.nix` holds the trusted client subnets.
+- `hosts/mail.nix` holds the SMTP settings and the service addresses.
+
+`flake.nix` imports these files once, as `sharedData`, and passes them to every NixOS system as module arguments. Modules take them as arguments, and do not import the files.
+
+### Users
+
+- Carmilla's entries on all hosts share the Home Manager programs.
+- Camellya and Kafka share `users/carmilla/desktop.nix`, and set their own packages and wallpapers in `hosts/<host>/default.nix`.
+- Silverwolf shares the application settings, and also uses Homebrew for its list of macOS applications.
+
+Camellya and Kafka run the T3 Code server as the separate `t3` user, so coding agents cannot read Carmilla's home, use doas, or reach her YubiKey. Carmilla's desktop app is its client.
+
+Agents commit in `t3`'s own clone. Carmilla pulls and signs each commit with `t3-pull`, onto the default branch or onto a pull request's branch. Then she pushes with Git, after one pull or several. See [T3 Code](docs/t3-code.md).
 
 ## Development
 
@@ -46,17 +73,17 @@ nix develop
 alejandra .
 ```
 
-The shell provides uutils, Alejandra, nixd, SOPS, and age on `x86_64-linux`, `aarch64-linux`, and `aarch64-darwin`. Direnv can load it through `.envrc`.
+The development shell provides uutils, Alejandra, nixd, SOPS, and age on `x86_64-linux`, `aarch64-linux`, and `aarch64-darwin`. Direnv can load it through `.envrc`.
 
-Entering the shell enables the Git hook that checks staged Nix files with Alejandra before committing.
+Entering the shell turns on a Git hook. Before each commit, the hook checks the staged Nix files with Alejandra.
 
 ## Check changes
 
-Stage new files before checking: Git-backed flakes omit untracked files.
+Stage new files before you check them, because a Git-backed flake leaves out untracked files.
 
 ```sh
 nix fmt --no-write-lock-file -- --check .
 nix flake check --all-systems --no-build --no-write-lock-file --option allow-import-from-derivation false
 ```
 
-The second command evaluates all five host and 15 guest derivations, the formatter, and the development shells. It does not build or activate the systems.
+The second command evaluates all five hosts, the 15 guests, the formatter, and the development shells. It does not build or activate the systems.

@@ -1,13 +1,13 @@
 name: Validate
 
-# The update workflow pushes with the workflow token, which starts no workflows; it checks and builds the same systems
-# before it pushes.
+# Pushes from the update workflow do not start this workflow, because the workflow token starts no workflows.
+# The update workflow checks and builds the same systems before it pushes.
 on:
   push:
     branches: [main]
   workflow_dispatch: {}
 
-# A push waits for the run before it, so a long build still finishes. Without an explicit false, Forgejo cancels on push.
+# A new push waits for the earlier run, so a long build still finishes. Without an explicit false, Forgejo cancels the earlier run.
 concurrency:
   group: validation-${{ github.ref }}
   cancel-in-progress: false

@@ -1,42 +1,108 @@
 # Automated updates
 
+This guide explains the nightly schedule, the Forgejo workflows that update and check the flake, and the checks that a server runs before it upgrades.
+
+## Schedule
+
 | UTC | Event |
 |---|---|
 | 03:00 | Sparkle and Sparxie backups |
-| 04:00 | Server upgrades, with up to 15 minutes of jitter |
-| 05:00 | Forgejo update and build workflow |
-| 12:00 | Borg freshness check; Sparkle and Sparxie email daily while a reboot is pending |
+| 04:00 | Server upgrades, with up to 15 minutes of random delay |
+| 05:00 | Forgejo update and build workflow, which prepares the updates for the next day's upgrade |
+| 12:00 | Borg freshness check; Sparkle and Sparxie send mail every day while a reboot is pending |
 
-The [update workflow](../.forgejo/workflows/flake-update.yml) and the [validation workflow](../.forgejo/workflows/validate.yml) run their steps from [one script](../.forgejo/ci.sh), which holds the host list, the cache address, and the checks they share. Both first check that the job can read the `lune` cache, because without the [cache credential](secrets.md) `fallback = true` builds from source instead of failing.
+## Workflows
 
-The update workflow also supports manual runs. Updates queue per branch, and each run checks out the latest branch to include earlier update commits.
+The [update workflow](../.forgejo/workflows/flake-update.yml) and the [validation workflow](../.forgejo/workflows/validate.yml) run their steps from [one script](../.forgejo/ci.sh). The script holds the host list, the cache address, and the checks that both share.
 
-On Mondays and manual runs the job refreshes Home Assistant's container digest; if that fails, the digest stays as it was and the run goes on. Every run sets the CurseForge and Discord Phoenix packages to the versions and hashes in their release lists, and keeps each change only if that package builds. It moves the Caddy DNS plugin to its newest release in the same way, with a hash that matches. It then updates all flake inputs together, since every host shares them, including the coding agents' Superpowers plugin, and refreshes the Caddy plugin hash if the new Caddy needs it. The new inputs must pass the flake check and builds of Sparkle, Camellya, and Kafka.
+Both workflows first check that the job can read the `lune` cache. Without the [cache credential](secrets.md#attic-cache-token), `fallback = true` would make Nix build from source instead of failing.
 
-A failed update restores its files and records a problem; the other updates still go ahead. Pinned values are replaced only where the server's `ciPins` pattern matches exactly once. If anything changed, the job pushes one signed commit with the combined changes: `flake.lock` and the files named in `ciPins`. When the inputs changed and passed, their check and builds already cover the combined changes. Otherwise the job checks all systems again and builds Sparkle, including its guest runners, then Camellya and Kafka. Nothing is pushed if that check or the Sparkle build fails. A desktop that fails this last build does not hold the commit back, because the commit keeps the lock file already on the branch. The job compares the new lock file with the old one using the [check the servers run](../modules/nixos/nix/ci-lock-check.jq). A commit that fails it is still pushed, so that it can be [accepted](#server-upgrades). Sparxie and Silverwolf are evaluated but not built by the x86_64 Linux runner.
+The job image is part of Sparkle's build. A script change that needs a new tool in the [image](../hosts/sparkle/guests/ci-runner/image.nix) works only after Sparkle's next upgrade.
 
-The run fails after pushing, and names the cause, when the digest, the CurseForge or Discord Phoenix update, or the input update was rolled back, a desktop was not built, or the servers will refuse the commit. If the branch moved during the run, Git refuses the push and the run fails; run it again.
+### Update workflow
 
-`CI_SIGNING_KEY` supplies the SSH signing key. The workflow uploads Sparkle and the built desktops to the `lune` cache with `ATTIC_TOKEN` before committing and pushing. A missing token or failed upload blocks the push. The temporary signing key and upload credential are removed when their steps finish. Neither is present while Nix evaluates or builds, and before building, the job makes the runner's step command files root-only, so build users cannot change the environment of the later steps.
+The update workflow runs at 05:00 UTC, and you can also start it by hand. Runs wait in a queue per branch. Each run checks out the latest state of the branch, so it includes the commits of earlier update runs.
 
-The validation workflow checks pushes to `main` and manual runs. It also checks that each `host.autoUpdate.ciPins` pattern matches exactly once in its file. It reports problems after the push and does not hold back upgrades; a server that cannot build a commit keeps its current system and mails the failure. A host that pulls a commit the cache lacks builds the missing parts itself; the next update run that changes something caches the systems again. Validation builds only uncached systems and uploads nothing. Runs queue, oldest first, so every push gets a result; Forgejo does not skip a waiting run when a newer push arrives. The update workflow pushes with the workflow token, which starts no other workflows, so its commits are checked only by its own run.
+Each run tries these updates:
 
-The job image is part of Sparkle's build, so a script change that needs a new tool in the [image](../hosts/sparkle/guests/ci-runner/image.nix) works only after Sparkle's next upgrade.
+1. On Mondays and on manual runs, it refreshes Home Assistant's container digest. If that fails, the digest stays as it was and the run goes on.
+2. It sets the CurseForge and Discord Phoenix packages to the versions and hashes in their release lists. It keeps each change only if that package builds.
+3. It moves the Caddy DNS plugin to its newest release in the same way, with a matching hash.
+4. It updates all flake inputs together, because every host shares them. This includes the coding agents' Superpowers plugin. If the new Caddy needs it, the run also refreshes the Caddy plugin hash. The new inputs must pass the flake check and the builds of Sparkle, Camellya, and Kafka.
+
+A failed update restores its files and records a problem. The other updates still go ahead. The run replaces a pinned value only where the server's `ciPins` pattern matches exactly once.
+
+If anything changed, the run pushes one signed commit with all the changes: `flake.lock` and the files named in `ciPins`. Before it pushes:
+
+- If the inputs changed and passed, their check and builds already cover all the changes.
+- Otherwise, the run checks all systems again, and builds Sparkle with its guest runners, then Camellya and Kafka.
+  - If that check or the Sparkle build fails, the run pushes nothing.
+  - If a desktop fails to build, the run still pushes, because the commit keeps the lock file that is already on the branch.
+- The run compares the new lock file with the old one, using the [check that the servers run](../modules/nixos/nix/ci-lock-check.jq). It pushes a commit that fails this check anyway, so that you can [accept it](#accept-rewired-flake-inputs).
+- The runner is x86_64 Linux, so it evaluates Sparxie and Silverwolf but does not build them.
+
+The run pushes and then fails, naming the cause, in these cases:
+
+- The container digest, the CurseForge or Discord Phoenix update, or the input update was rolled back.
+- A desktop was not built.
+- The servers will refuse the commit.
+
+If the branch moved during the run, Git refuses the push and the run fails. Start it again.
+
+#### Credentials
+
+- `CI_SIGNING_KEY` holds the SSH key that signs the commit.
+- Before it commits and pushes, the workflow uploads Sparkle and the desktops it built to the `lune` cache, with `ATTIC_TOKEN`. If the token is missing or the upload fails, the run does not push.
+- The run removes the signing key and the upload credential when their steps end. Neither is present while Nix evaluates or builds.
+- Before it builds, the job makes the runner's step command files readable only by root. So build users cannot change the environment of later steps.
+
+### Validation workflow
+
+The validation workflow checks pushes to `main`, and manual runs. It also checks that each `host.autoUpdate.ciPins` pattern matches exactly once in its file.
+
+- It reports problems after the push, and does not hold back upgrades. A server that cannot build a commit keeps its current system and mails the failure.
+- A host that pulls a commit that the cache does not have builds the missing parts itself. The next update run that changes something fills the cache again.
+- It builds only the systems that are not in the cache, and uploads nothing.
+- Runs wait in a queue, oldest first, so every push gets a result. Forgejo does not skip a waiting run when a newer push arrives.
+- The update workflow pushes with the workflow token, which starts no other workflows. So only the update run itself checks its commits.
 
 ## Server upgrades
 
-Sparkle and Sparxie check `origin/main` as described below, then reset `/persist/nix-config` to it. Root owns the checkout and runs these checks, so edit it with `doas`. Sparkle's `origin` is Forgejo. Sparxie's is the GitHub mirror `https://github.com/LapineLunaire/nix-config`, so it deploys only what the mirror holds at upgrade time; the same signature checks apply. This discards uncommitted tracked changes and unpushed commits on the checked-out branch. Commit and push from Camellya, Kafka, or Silverwolf with its configured signing identity.
+Each night, Sparkle and Sparxie check `origin/main` as described below, then reset `/persist/nix-config` to it.
 
-- `origin/main` must contain the last deployed commit, stored in `/var/lib/nixos-upgrade/deployed-rev` after each successful rebuild. A force push or rollback is refused. The first upgrade on a new host has no stored commit and skips this check.
-- From the tip, commits signed with a `ciSigners` key are walked back to a commit signed with an `allowedSigners` key, both in `modules/nixos/nix/auto-update.nix`, or the deployed commit. A signature from `allowedSigners` covers the commit's whole history.
-- A CI commit must have one parent and change only flake input versions or text matching the patterns in `host.autoUpdate.ciPins`. Flake inputs keep their sources and dependency wiring, and their `lastModified` dates cannot go back. The check does not prove that a new revision is on the input's branch, and GitHub serves commits from forks through the parent repository, so `CI_SIGNING_KEY` can point an input at any code whose date is not earlier. Guard it like root access to the servers. File modes cannot change. Add new inputs with their lock entries in a signed commit. When the workflow starts refreshing another pinned value, add its file and pattern to `ciPins`.
+- Root owns the checkout and runs the checks, so edit the checkout with `doas`.
+- Sparkle's `origin` is Forgejo.
+- Sparxie's `origin` is the GitHub mirror `https://github.com/LapineLunaire/nix-config`. So Sparxie deploys only what the mirror holds at upgrade time. The same signature checks apply.
+- **The reset discards uncommitted changes to tracked files, and unpushed commits on the checked-out branch.** Commit and push from Camellya, Kafka, or Silverwolf, with their signing identity.
 
-After a deliberate force push, run `doas rm /var/lib/nixos-upgrade/deployed-rev` on each affected host to accept the rewritten history. The next upgrade still checks commit signatures and CI changes.
+### Checks before an upgrade
 
-A dependency update that adds, removes, renames, or rewires lock entries makes the next CI commit fail this check, and the update run that pushed it fails with a note. Review that commit and push a signed commit on top, such as `git commit --allow-empty -S -m "Accept the flake update"`.
+1. `origin/main` must contain the last deployed commit. The host stores that commit in `/var/lib/nixos-upgrade/deployed-rev` after each successful rebuild. So the host refuses a force push or a rollback. On a new host, the first upgrade has no stored commit and skips this check.
+2. Starting at the newest commit, the host walks back through commits signed with a `ciSigners` key. It must reach a commit signed with an `allowedSigners` key, or the deployed commit. Both key lists are in `modules/nixos/nix/auto-update.nix`. A signature from an `allowedSigners` key covers the commit's whole history.
+3. A CI commit must have one parent. It may only change flake input versions, or text that matches the patterns in `host.autoUpdate.ciPins`.
+   - Flake inputs must keep their sources and how they depend on each other.
+   - Their `lastModified` dates cannot go back.
+   - File modes cannot change.
 
-Sparxie reboots when the kernel, kernel modules, or initrd change. Sparkle restarts changed running guests; boot changes need a manual reboot and the pool passphrase. Failed upgrades mail the last 50 log lines. Upgrades and backups never overlap: an upgrade waits for a running backup, and a backup waits for a running upgrade and the reboot it may schedule. Commits pushed after the upgrade check wait for the next night. Desktop activation remains manual.
+**Guard `CI_SIGNING_KEY` like root access to the servers.** The check does not prove that a new revision is on the input's branch. GitHub also serves commits from forks through the parent repository. So the key can point an input at any code whose date is not earlier.
 
-The 05:00 workflow prepares updates for the following day's upgrade.
+Add new inputs, with their lock entries, in a commit that you sign. When the workflow starts to refresh another pinned value, add its file and pattern to `ciPins`.
 
-Server upgrades do not wait for running jobs, so long or manual workflows can be interrupted. See [guest operations](guests.md#ci-jobs) for the container image and job storage.
+### Accept a force push
+
+After a deliberate force push, run `doas rm /var/lib/nixos-upgrade/deployed-rev` on each affected host. This accepts the rewritten history. The next upgrade still checks the commit signatures and the CI changes.
+
+### Accept rewired flake inputs
+
+A dependency update can add, remove, rename, or rewire lock entries. Then the next CI commit fails check 3, and the update run that pushed it fails with a note. Review that commit, and push a signed commit on top of it, such as `git commit --allow-empty -S -m "Accept the flake update"`.
+
+### After an upgrade
+
+- Sparxie reboots when the kernel, the kernel modules, or the initrd change.
+- Sparkle restarts the running guests that changed. Boot changes need a manual reboot and the pool passphrase.
+- A failed upgrade mails the last 50 lines of its log.
+- Upgrades and backups never run at the same time. An upgrade waits for a running backup. A backup waits for a running upgrade, and for the reboot that the upgrade may schedule.
+- Commits pushed after the upgrade check wait for the next night.
+- You activate the desktops yourself.
+
+Server upgrades do not wait for running CI jobs, so they can interrupt long or manual workflows. For the job image and job storage, see [CI jobs](guests.md#ci-jobs).

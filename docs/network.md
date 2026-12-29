@@ -1,14 +1,30 @@
 # Network access
 
-## Sparkle endpoints
+This guide lists the addresses, names, and firewall rules of Sparkle, its guests, and Sparxie. Use it to find what can reach what, and where each rule is set.
 
-Sparkle is `10.28.33.1` and each guest is `10.28.33.<registry index>`. The DMZ is `10.28.32.0/23` with gateway `10.28.32.1`. Trusted clients are `10.28.64.0/24`, `10.28.96.0/24`, `10.100.0.0/24`, and `10.1.0.0/24`.
+## Sparkle addresses and names
 
-Internal DNS serves the direct-access names: SMB at `//vault.lunaire.moe` (`10.28.33.17`), and Git SSH at `git-ssh.lunaire.moe` (`10.28.33.20`). The DNS server is `10.28.33.10`.
+| What | Address |
+|---|---|
+| Sparkle | `10.28.33.1` |
+| Each guest | `10.28.33.<registry index>` |
+| DMZ | `10.28.32.0/23`, with gateway `10.28.32.1` |
+| Trusted clients | `10.28.64.0/24`, `10.28.96.0/24`, `10.100.0.0/24`, and `10.1.0.0/24` |
+| LAN | `10.28.64.0/24` |
+| DNS server | `10.28.33.10` |
 
-These HTTPS names use `.lunaire.moe` and admit trusted clients plus the listed callers. A listed guest also needs a bridge rule to reach proxy; see the guest source table.
+The DMZ is the network that Sparkle's `sfp0` interface and its guests are on.
 
-| Name | Backend | Additional callers |
+Internal DNS serves these names for direct access:
+
+- SMB at `//vault.lunaire.moe` (`10.28.33.17`)
+- Git over SSH at `git-ssh.lunaire.moe` (`10.28.33.20`)
+
+### HTTPS names
+
+These HTTPS names end in `.lunaire.moe`. Each admits trusted clients and the callers listed in the table. A listed guest also needs a bridge rule to reach proxy: see [Traffic from guests](#traffic-from-guests).
+
+| Name | Backend | Other callers |
 |---|---|---|
 | `auth` | authelia:9091 | forgejo, pgadmin, uptime-kuma |
 | `git` | forgejo:3000 | DMZ, ci-runner, uptime-kuma |
@@ -24,23 +40,37 @@ These HTTPS names use `.lunaire.moe` and admit trusted clients plus the listed c
 
 ## Sparkle firewall
 
-`sfp0` and the guest taps join `dmz0`. The bridge drops unlisted forwarding, validates each guest's Ethernet source MAC, IPv4 source, and ARP sender IPv4 before conntrack, drops frames from `sfp0` that use a guest's MAC or IPv4 address or Sparkle's, drops other guest protocols, and allows valid ARP and established or related traffic. Traffic to Sparkle itself uses the host input firewall. Inspect the bridge rules with `doas nft list table bridge dmz`.
+The rules come from `hosts/sparkle/dmz-bridge.nix`, the guests' input firewalls, and `microvmGuest.egress`.
 
-Client rules match traffic arriving on `sfp0`. LAN is `10.28.64.0/24`.
+`sfp0` and the guests' tap interfaces join the bridge `dmz0`. The bridge:
 
-| Client source | Destination | New flows allowed |
+- drops forwarded traffic that no rule allows
+- checks each guest's Ethernet source MAC, IPv4 source, and ARP sender IPv4 before connection tracking
+- drops frames from `sfp0` that use the MAC or IPv4 address of a guest or of Sparkle
+- drops other guest protocols
+- allows valid ARP, and traffic that belongs to an established or related connection
+
+Traffic to Sparkle itself goes through the host's input firewall. To inspect the bridge rules, run `doas nft list table bridge dmz`.
+
+### Traffic from clients
+
+These rules match traffic that arrives on `sfp0`.
+
+| Client source | Destination | New connections allowed |
 |---|---|---|
 | Trusted | sparkle, forgejo | SSH |
-| Trusted and DMZ | proxy | HTTP TCP 80; HTTPS TCP/UDP 443; vhost allowlists also apply |
+| Trusted and DMZ | proxy | HTTP TCP 80; HTTPS TCP/UDP 443; the vhost allowlists also apply |
 | Trusted | vault | SMB TCP 139 and 445 |
 | Trusted | All guests | ICMP echo |
 | LAN and gateway | vault | NetBIOS UDP 137 and 138; WSD TCP 5357 |
-| Any via sfp0 | vault | mDNS to 224.0.0.251; WSD to 239.255.255.250 |
-| Any via sfp0 | dns | TCP/UDP 53 |
+| Any, through sfp0 | vault | mDNS to 224.0.0.251; WSD to 239.255.255.250 |
+| Any, through sfp0 | dns | TCP/UDP 53 |
 
-| Guest source | Local destination | New flows allowed |
+### Traffic from guests
+
+| Guest source | Destination in the DMZ | New connections allowed |
 |---|---|---|
-| proxy | Web backends in the HTTPS table | Listed backend ports |
+| proxy | Web backends in the [HTTPS table](#https-names) | The backend ports listed there |
 | uptime-kuma, forgejo, pgadmin, ci-runner | proxy | HTTPS TCP/UDP 443 |
 | uptime-kuma | sparkle, forgejo | SSH checks |
 | monitoring | sparkle and all guests | Node exporter TCP 9100 |
@@ -48,7 +78,7 @@ Client rules match traffic arriving on `sfp0`. LAN is `10.28.64.0/24`.
 | proxy, kavita, qbittorrent | vault | NFSv4 TCP 2049 |
 | All guests | dns | TCP/UDP 53 |
 
-Egress rules without a destination exclude `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10`, `169.254.0.0/16`, and `224.0.0.0/3`; rules with an explicit destination can reach those ranges. ICMP rules allow echo requests only.
+### Traffic out of the DMZ
 
 | Guest | Access outside the DMZ |
 |---|---|
@@ -63,11 +93,18 @@ Egress rules without a destination exclude `10.0.0.0/8`, `172.16.0.0/12`, `192.1
 | forgejo | TCP 22, 80, 443, 587, and 9418 |
 | kavita, monitoring, vaultwarden | TCP 80, 443, and 587 |
 
-The rules come from `hosts/sparkle/dmz-bridge.nix`, the guest input firewalls, and `microvmGuest.egress`. The bridge and guest firewall restrict qBittorrent's UI, which `qbittorrent-webui.socket` passes into `qbtvpn`.
+- A rule without a destination cannot reach `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10`, `169.254.0.0/16`, or `224.0.0.0/3`. A rule with a destination can reach those ranges.
+- ICMP rules allow only echo requests.
 
-Proton assigns qBittorrent's incoming port over NAT-PMP, so its WireGuard configuration must be generated with NAT-PMP enabled. `qbtvpn-port-forward` renews the mapping and restarts qBittorrent when the port changes. `/run/qbtvpn-port-forward/port` holds the last mapped port.
+### qBittorrent
 
-## Sparxie and public tunnel
+qBittorrent runs in the `qbtvpn` network namespace. `qbittorrent-webui.socket` passes its web UI into the namespace, and the bridge and the guest firewall limit who can reach the UI.
+
+Proton assigns qBittorrent's incoming port over NAT-PMP, so generate its WireGuard configuration with NAT-PMP turned on. `qbtvpn-port-forward` renews the port mapping, and restarts qBittorrent when the port changes. `/run/qbtvpn-port-forward/port` holds the last mapped port.
+
+## Sparxie and the public tunnel
+
+### Open ports
 
 | Service | Ports |
 |---|---|
@@ -76,19 +113,37 @@ Proton assigns qBittorrent's incoming port over NAT-PMP, so its WireGuard config
 | WireGuard | UDP 47329 |
 | SSH | TCP 22 |
 
-SSH also requires a source address in the SOPS IPv4 or IPv6 allowlist; this applies to loopback and tunnel sources too. Recover a stale allowlist through the Hetzner console. The ejabberd admin interface listens on loopback; from an allowlisted address, run `ssh -N -L 5280:127.0.0.1:5280 carmilla@46.225.108.230` and open `http://127.0.0.1:5280/admin/`.
+SSH also needs a source address in the SOPS IPv4 or IPv6 allowlist. This applies to loopback and tunnel sources too. If the allowlist is out of date, use the Hetzner console to get in.
 
-The ejabberd HTTP API also requires the admin account, even through the SSH tunnel. For local account management, run `doas -u ejabberd ejabberdctl`; it cannot reach the node as root.
+### Sites and ejabberd
 
-HTTP uploads expire after 180 days. TURN refuses to relay to loopback and private addresses.
+Sparxie's Caddy serves `bunny.enterprises`, `chat.bunny.enterprises`, `matrix.bunny.enterprises`, and `pub.bunny.enterprises`. ejabberd serves XMPP for `bunny.enterprises`.
 
-Sparxie's Caddy serves `bunny.enterprises`, `chat.bunny.enterprises`, `matrix.bunny.enterprises`, and `pub.bunny.enterprises`; ejabberd serves XMPP for `bunny.enterprises`. `pub.bunny.enterprises` requires basic auth and is reverse-proxied over `wg0` to the proxy guest at `10.73.212.0:9000`, where Caddy serves `/srv/misc`, a read-only NFS mount of the vault guest's `/vault/misc`. The proxy firewall allows port 9000 only on `wg0`.
+- HTTP uploads expire after 180 days.
+- TURN does not relay to loopback or private addresses.
+- The ejabberd admin interface listens on loopback only. From an allowlisted address, run `ssh -N -L 5280:127.0.0.1:5280 carmilla@46.225.108.230`, and open `http://127.0.0.1:5280/admin/`.
+- The ejabberd HTTP API also needs the admin account, even through the SSH tunnel.
+- To manage accounts locally, run `doas -u ejabberd ejabberdctl`. It cannot reach the node as root.
 
-The proxy guest initiates WireGuard to `46.225.108.230:47329` with a 25-second keepalive. Sparxie's tunnel address is `10.73.212.1`, and each peer allows only the other's `/32`. Both peers also mix a preshared key into the handshake, which protects the tunnel against quantum attacks on Curve25519; a peer without the same key cannot connect. Requests to port 9000 travel inside the tunnel, so the bridge sees only the WireGuard UDP flow and needs no TCP 9000 rule.
+### Public file server
 
-### Rotate the tunnel keys
+`pub.bunny.enterprises` needs basic auth. Sparxie forwards it over `wg0` to the proxy guest at `10.73.212.0:9000`. There, Caddy serves `/srv/misc`, a read-only NFS mount of the vault guest's `/vault/misc`. The proxy firewall allows port 9000 only on `wg0`.
 
-`hosts/sparkle/tunnel-web.yaml` holds both private keys and the preshared key, and `hosts/sparkle/tunnel-web.nix` holds both public keys. Each peer can decrypt the other's private key, which gains it nothing: each key is accepted only by the other peer, which already has the file. Encrypting needs no age key, so this works from any checkout. Run it from the repository root inside `nix shell --inputs-from . nixpkgs#wireguard-tools nixpkgs#sops`:
+### WireGuard tunnel
+
+- The proxy guest starts the WireGuard connection to `46.225.108.230:47329`, with a 25-second keepalive.
+- Sparxie's tunnel address is `10.73.212.1`. Each peer allows only the other's `/32` address.
+- Both peers also mix a preshared key into the handshake. This protects the tunnel against quantum attacks on Curve25519. A peer without the same key cannot connect.
+- Requests to port 9000 travel inside the tunnel. So the bridge sees only the WireGuard UDP traffic, and needs no rule for TCP 9000.
+
+### Change the tunnel keys
+
+- `hosts/sparkle/tunnel-web.yaml` holds both private keys and the preshared key.
+- `hosts/sparkle/tunnel-web.nix` holds both public keys.
+
+Each peer can decrypt the other's private key. This gains it nothing: only the other peer accepts that key, and the other peer already has the file.
+
+Encrypting needs no age key, so you can do this in any checkout. Run the commands at the repository root, inside `nix shell --inputs-from . nixpkgs#wireguard-tools nixpkgs#sops`:
 
 ```sh
 proxy=$(wg genkey) sparxie=$(wg genkey)
@@ -101,4 +156,4 @@ sed -i -e "s|proxyPublicKey = \".*\";|proxyPublicKey = \"$(wg pubkey <<< "$proxy
 unset proxy sparxie
 ```
 
-The tunnel is down from the moment one side has the new keys until the other follows, so deploy Sparkle and Sparxie together.
+**Deploy Sparkle and Sparxie together.** The tunnel is down from the moment one side has the new keys until the other side has them too.

@@ -23,12 +23,19 @@ UPLOAD_PACK = "/etc/profiles/per-user/t3/bin/git-upload-pack"
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]*")
 HOST = re.compile(r"[A-Za-z0-9][A-Za-z0-9.-]*")
 PATH = re.compile(r"/[A-Za-z0-9._/-]+")
-# These act later: Git hooks and the files of hook runners, CI workflows, .envrc when direnv enters its directory and
-# the .direnv profiles that nix-direnv sources there, the flake and its development shell, settings and instructions of
-# coding agents and editors, .sops.yaml when secrets are encrypted, .lfsconfig, .gitattributes on how checkouts rewrite
-# files and how diffs are shown, .gitmodules on where submodules come from, and the files of directories that Git can
-# take for a repository, which repository_directories() finds. RISKY holds top-level paths, RISKY_STARTS starts of
-# paths, such as lefthook's many config file names, and RISKY_NAMES names of files or directories anywhere.
+# Paths that act later:
+# - Git hooks, and the files of hook runners
+# - CI workflows
+# - .envrc when direnv enters its directory, and the .direnv profiles that nix-direnv sources there
+# - the flake and its development shell
+# - settings and instructions of coding agents and editors
+# - .sops.yaml when secrets are encrypted
+# - .lfsconfig
+# - .gitattributes, which sets how checkouts rewrite files and how diffs are shown
+# - .gitmodules, which sets where submodules come from
+# - the files of directories that Git can take for a repository, which repository_directories() finds
+# RISKY holds top-level paths. RISKY_STARTS holds starts of paths, such as lefthook's many config file names.
+# RISKY_NAMES holds names of files or directories anywhere.
 RISKY = {b".githooks", b".husky", b".pre-commit-config.yaml", b".forgejo", b".gitea", b".github", b"flake.nix", b"flake.lock", b".codex", b".mcp.json", b".vscode", b".zed", b".lfsconfig", b".gitmodules"}
 RISKY_STARTS = (b"lefthook", b".lefthook", b".config/lefthook")
 RISKY_NAMES = {b".envrc", b".direnv", b".sops.yaml", b".agents", b".claude", b"AGENTS.md", b"AGENTS.override.md", b"CLAUDE.md", b"CLAUDE.local.md", b".gitattributes"}
@@ -397,15 +404,17 @@ def main():
         die(f"{current} has no upstream branch; push it with git push --set-upstream <remote> {current}, or set one with git branch --set-upstream-to=<remote>/<branch>")
     if dirty():
         die("the work tree has changes; commit or stash them first")
-    # Merge drivers would run on the agent's files while merging, before the review. Hooks set in Git config ignore
-    # core.hooksPath, and would run while fetching and landing the commit. fetch.fsck settings would let malformed objects
-    # through the fetch. fetch.uriProtocols and promisor.acceptFromServer would let the t3 side send Git to other URLs,
-    # and promisor.acceptFromServer add remotes to the user's config.
+    # Refuse Git config that would let the agent's data act:
+    # - Merge drivers would run on the agent's files while merging, before the review.
+    # - Hooks set in Git config ignore core.hooksPath, and would run while fetching and landing the commit.
+    # - fetch.fsck settings would let malformed objects through the fetch.
+    # - fetch.uriProtocols and promisor.acceptFromServer would let the t3 side send Git to other URLs.
+    #   promisor.acceptFromServer would also let it add remotes to the user's config.
     if unsafe := output("config", "--name-only", "--get-regexp", r"^(merge\..*\.driver|hook\..*\.command|fetch\.fsck\..*|fetch\.uriprotocols|promisor\.acceptfromserver(url)?)$", check=False):
         die(f"t3-pull does not run while Git config sets merge drivers, hooks, fetch.fsck, fetch.uriProtocols, or promisor.acceptFromServer; git config --show-origin --get-regexp <name> shows where each of these is set, to unset it:\n{unsafe}")
-    # followRemoteHEAD updates the remote's HEAD in the same fetch, in case the default branch changed. This fetch and the
-    # fast-forward only read the user's own repository and remote, and can leave agents such as an SSH control master or
-    # a credential cache, which should not keep t3-pull's limits.
+    # followRemoteHEAD updates the remote's HEAD in the same fetch, in case the default branch changed.
+    # This fetch and the fast-forward read only the user's own repository and remote, so they run without t3-pull's
+    # limits. They can start agents such as an SSH control master or a credential cache, which should not keep the limits.
     if run("git fetch", git_command("-c", f"remote.{remote}.followRemoteHEAD=always", "fetch", "--quiet", remote), show=True, limited=False)[0]:
         die(f"cannot fetch {remote}; fix what Git reports above and run t3-pull again")
     default_result = git("rev-parse", "--abbrev-ref", f"{remote}/HEAD", check=False)
@@ -463,10 +472,10 @@ def main():
             if not message.split(b"\n", 1)[0].strip():
                 die(f"{branch} has an empty message or one that starts with a blank line; ask the agent to reword the commit")
 
-            # One commit with one parent from the history of the upstream branch, which is the default branch unless
-            # --onto names another. A parent that only the checked-out branch has is refused: agents work from the remote.
-            # The tree it gives on the reviewed base is computed first, so what is shown is the
-            # tree that lands, even when the upstream branch moved or the checked-out branch is ahead of it.
+            # Take one commit with one parent from the history of the upstream branch. That is the default branch unless
+            # --onto names another. Refuse a parent that only the checked-out branch has, because agents work from the remote.
+            # First compute the tree that the commit gives on the reviewed base. So what is shown is the tree that lands,
+            # even when the upstream branch moved or the checked-out branch is ahead of it.
             parents = output("rev-list", "--parents", "-n", "1", commit).split()
             if len(parents) != 2:
                 die(f"{branch} must be one commit with one parent; ask the agent to squash it")
@@ -522,8 +531,9 @@ def main():
     if not unchanged():
         die(f"{current} or its untracked files changed during the review; nothing changed. Run t3-pull again.")
     # commit-tree makes the commit with the user's Git identity as author and committer, and takes the message as it is.
-    # The user's commit encoding would otherwise add an encoding header. Nothing has changed yet if signing fails, and agents that signing starts
-    # should not keep the limits.
+    # Setting the commit encoding to UTF-8 keeps the user's own setting from adding an encoding header.
+    # If signing fails, nothing has changed yet. Signing runs without the limits, because agents that it starts should
+    # not keep them.
     with tempfile.NamedTemporaryFile(prefix="t3-pull-") as text:
         text.write(message)
         text.flush()

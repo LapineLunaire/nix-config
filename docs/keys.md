@@ -1,18 +1,41 @@
 # SSH identity and secrets
 
-## Host identity and secrets
+This guide restores or replaces the keys that hosts and guests use to decrypt their secrets, and Carmilla's YubiKey identity. The install and recovery guides link to it.
 
-Each NixOS host and guest decrypts its SOPS secrets with its own hybrid post-quantum age key (ML-KEM-768 with X25519) at `/persist/var/lib/sops-nix/key.txt`; on Sparkle, a guest's key is at `/persist/vms/<name>/var/lib/sops-nix/key.txt`. `.sops.yaml` lists each key's recipient. Print a host's recipient with `doas sed -n 's/^# public key: //p' /persist/var/lib/sops-nix/key.txt`. Activation creates a key only if none exists, and a new key cannot decrypt secrets encrypted for the old one, so restore or create the key before installing. Keep the key outside Git with a secure backup. The SSH host key is not a SOPS recipient.
+## How hosts decrypt secrets
 
-Carmilla's Linux login password hash is `carmilla-password-hash` in `users/carmilla/secrets.yaml`, encrypted for Camellya, Kafka, Sparkle, and Sparxie. Create or edit it with `sops users/carmilla/secrets.yaml`. Stage the encrypted file before evaluating the flake. When replacing a host's age key, update this file's recipients with `sops updatekeys -y users/carmilla/secrets.yaml` using any remaining recipient's key.
+Each NixOS host and guest decrypts its SOPS secrets with its own age key. The key is a hybrid post-quantum key: ML-KEM-768 with X25519.
 
-See [shared secrets](secrets.md) for the profile and service files. When replacing a host or guest age key, update the recipients of every shared file that lists it, using a key that can still decrypt the file. If no key remains, recreate that file from the password manager. Encrypted values cannot be copied between SOPS files without decrypting and re-encrypting them.
+- A host's key is at `/persist/var/lib/sops-nix/key.txt`. On Sparkle, a guest's key is at `/persist/vms/<name>/var/lib/sops-nix/key.txt`.
+- A recipient is the public part of an age key. SOPS encrypts each file for a list of recipients, and `.sops.yaml` lists each key's recipient.
+- To print a host's recipient, run `doas sed -n 's/^# public key: //p' /persist/var/lib/sops-nix/key.txt`.
+- Activation creates a key only if none exists. A new key cannot decrypt the secrets encrypted for the old one, so restore or create the key before you install.
+- Keep the key out of Git, and keep a secure backup of it.
+- The SSH host key is not a SOPS recipient.
 
-Camellya and Kafka use the steps below. Run them as root in Bash from the installer's checkout at `/mnt/persist/nix-config`, with `<host>` as `camellya` or `kafka`.
+On an installed host, the `sops` shell alias loads the host's age key through doas. The alias is not available in the installer.
 
-Each host's age key decrypts the shared user secrets and the cache token: `modules/nixos/nix/attic-client.yaml` must contain `attic-pull-token`, and `users/carmilla/secrets.yaml` must contain `carmilla-password-hash`. Both files must include the host's key as a recipient. Camellya's key also decrypts `hosts/camellya/secrets.yaml`; Kafka has no host secrets file.
+Carmilla's Linux login password hash is `carmilla-password-hash` in `users/carmilla/secrets.yaml`. It is encrypted for Camellya, Kafka, Sparkle, and Sparxie. To create or edit it, run `sops users/carmilla/secrets.yaml`. Stage the encrypted file before you evaluate the flake.
 
-Restore the SSH host key pair and the age key, replacing `<identity-directory>` with their backup location. The private keys must be root-owned with mode `0600`. With the original age key, existing secrets need no re-encryption.
+When you replace a host or guest age key:
+
+- Update the recipients of every file that lists the key, with `sops updatekeys -y <file>`. Use any key that can still decrypt the file.
+- If no such key remains, create the file again from the password manager.
+- You cannot copy encrypted values between SOPS files. Decrypt them and encrypt them again.
+
+For the files that several hosts share, see [Shared secrets](secrets.md).
+
+## Desktop identity and secrets
+
+Use these steps on Camellya and Kafka. Run them as root in Bash, in the installer's checkout at `/mnt/persist/nix-config`. `<host>` is `camellya` or `kafka`.
+
+Each desktop's age key must decrypt these files, so each file must list the host's key as a recipient:
+
+- `modules/nixos/nix/attic-client.yaml`, which must contain `attic-pull-token`
+- `users/carmilla/secrets.yaml`, which must contain `carmilla-password-hash`
+- On Camellya only: `hosts/camellya/secrets.yaml`. Kafka has no host secrets file.
+
+To restore the SSH host key pair and the age key, replace `<identity-directory>` with their backup location, and run the commands below. Root must own the private keys, with mode `0600`. With the original age key, the existing secrets need no new encryption.
 
 ```sh
 install -d -m 0755 /mnt/persist/etc/ssh
@@ -22,28 +45,35 @@ install -d -m 0700 /mnt/persist/var/lib/sops-nix
 install -m 0600 <identity-directory>/key.txt /mnt/persist/var/lib/sops-nix/
 ```
 
-If the SSH host key is lost, create a new one with `ssh-keygen -t ed25519 -N '' -f /mnt/persist/etc/ssh/ssh_host_ed25519_key`. Secrets do not depend on it.
+If the SSH host key is lost, create a new one with `ssh-keygen -t ed25519 -N '' -f /mnt/persist/etc/ssh/ssh_host_ed25519_key`. The secrets do not depend on it.
 
-### If the age key is lost
+Then go back to [installation](install-desktop-profile.md#4-prepare-identity-and-signing-keys) or [recovery](recover-desktop-profile.md#reinstall-from-the-installer).
 
-If no backup exists, generate a key in the installer. `age-keygen` prints its recipient:
+### Lost desktop age key
 
-```sh
-install -d -m 0700 /mnt/persist/var/lib/sops-nix
-nix --extra-experimental-features 'nix-command flakes' shell --inputs-from . nixpkgs#age \
-  -c age-keygen -pq -o /mnt/persist/var/lib/sops-nix/key.txt
-```
+If no backup of the age key exists:
 
-The other host is a recipient of both shared files and re-encrypts them. On it, set `<host>_host` in `.sops.yaml` to the printed recipient, then re-encrypt both files with the `sops` alias:
+1. Create a new key in the installer. `age-keygen` prints its recipient:
 
-```sh
-sops updatekeys -y users/carmilla/secrets.yaml
-sops updatekeys -y modules/nixos/nix/attic-client.yaml
-```
+   ```sh
+   install -d -m 0700 /mnt/persist/var/lib/sops-nix
+   nix --extra-experimental-features 'nix-command flakes' shell --inputs-from . nixpkgs#age \
+     -c age-keygen -pq -o /mnt/persist/var/lib/sops-nix/key.txt
+   ```
 
-Commit and push the three files, then run `git pull` in the installer's checkout before installing. User creation needs the shared password hash. If the other host is unavailable, re-encrypt both files on Sparkle, which is also a recipient of both. The installed `sops` alias is not available in the installer.
+2. On the other desktop, which is a recipient of both shared files, set `<host>_host` in `.sops.yaml` to the printed recipient. Then encrypt both files again with the `sops` alias:
 
-On Camellya, the age key is the only recipient of the host secrets, so a new key cannot decrypt the existing file. Recreate the file with the keys `samba-username` and `samba-password`, taking the values from the password manager:
+   ```sh
+   sops updatekeys -y users/carmilla/secrets.yaml
+   sops updatekeys -y modules/nixos/nix/attic-client.yaml
+   ```
+
+   If the other desktop is not available, do this on Sparkle, which is also a recipient of both files.
+
+3. Commit and push the three changed files.
+4. In the installer's checkout, run `git pull` before you install. Creating the user needs the shared password hash.
+
+On Camellya, the age key is the only recipient of the host secrets, so a new key cannot decrypt the existing file. Create the file again with the keys `samba-username` and `samba-password`, and take their values from the password manager:
 
 ```sh
 rm hosts/camellya/secrets.yaml
@@ -51,49 +81,67 @@ nix --extra-experimental-features 'nix-command flakes' shell --inputs-from . nix
   -c sops hosts/camellya/secrets.yaml
 ```
 
-Return to [installation](install-desktop-profile.md#4-prepare-identity-and-signing-keys) or [recovery](recover-desktop-profile.md#reinstall-from-the-installer).
+Then go back to [installation](install-desktop-profile.md#4-prepare-identity-and-signing-keys) or [recovery](recover-desktop-profile.md#reinstall-from-the-installer).
 
-On the installed system, the `sops` shell alias loads the root-owned age key through doas.
+## Server identity and state
 
-## Restore identity and state
+Use these steps on Sparkle and Sparxie. Run them as root in Bash, in the installer's checkout at `/mnt/persist/nix-config`.
 
-Run these steps as root in Bash from the installer's checkout at `/mnt/persist/nix-config`.
+### Restore the host keys
 
-Restore the host's SSH key pair to `/mnt/persist/etc/ssh/` and its age key to `/mnt/persist/var/lib/sops-nix/key.txt`, keeping the private keys root-owned with mode `0600`. With the original age key, existing secrets need no changes. To create a new identity instead:
+Restore the host's SSH key pair to `/mnt/persist/etc/ssh/` and its age key to `/mnt/persist/var/lib/sops-nix/key.txt`. Root must own the private keys, with mode `0600`. With the original age key, the existing secrets need no changes.
 
-```sh
-mkdir -p /mnt/persist/etc/ssh
-ssh-keygen -t ed25519 -N '' -f /mnt/persist/etc/ssh/ssh_host_ed25519_key
-install -d -m 0700 /mnt/persist/var/lib/sops-nix
-nix --extra-experimental-features 'nix-command flakes' shell --inputs-from . nixpkgs#age \
-  -c age-keygen -pq -o /mnt/persist/var/lib/sops-nix/key.txt
-```
+### Create a new host identity
 
-Set `<hostname>_host` in `.sops.yaml` to the new age recipient. Use the old age key to re-encrypt the host secrets, replacing `<old-key-file>` with its file path:
+1. Create the keys:
 
-```sh
-SOPS_AGE_KEY_FILE=<old-key-file> \
-  nix --extra-experimental-features 'nix-command flakes' shell --inputs-from . nixpkgs#sops \
-  -c sops updatekeys -y hosts/<hostname>/secrets.yaml
-```
+   ```sh
+   mkdir -p /mnt/persist/etc/ssh
+   ssh-keygen -t ed25519 -N '' -f /mnt/persist/etc/ssh/ssh_host_ed25519_key
+   install -d -m 0700 /mnt/persist/var/lib/sops-nix
+   nix --extra-experimental-features 'nix-command flakes' shell --inputs-from . nixpkgs#age \
+     -c age-keygen -pq -o /mnt/persist/var/lib/sops-nix/key.txt
+   ```
 
-For a new Sparkle SSH host key, set its public key as root's authorized key in `modules/nixos/microvm/guest.nix`. For a new Sparkle age key, repeat the command for each guest secret file whose creation rule includes `sparkle_host`, using either the old Sparkle age key or that guest's. If the old age key is lost, recreate `hosts/<hostname>/secrets.yaml` from the password manager with every secret that the host's configuration declares. If a guest file has neither key, recreate it too.
+2. Set `<hostname>_host` in `.sops.yaml` to the new age recipient.
+3. Encrypt the host secrets again with the old age key. Replace `<old-key-file>` with the path to that key:
 
-Restore guest keys and application state under `/mnt/persist/vms/` before the first boot. For a fresh Sparkle installation, create each guest's SSH and age keys as in [guest provisioning](guests.md#add-a-guest), under `/mnt/persist/vms/<name>/` in the installer. For guests with SOPS files, update their `vm_*` recipients in `.sops.yaml` and re-encrypt their secret files; both the guest and Sparkle must remain recipients.
+   ```sh
+   SOPS_AGE_KEY_FILE=<old-key-file> \
+     nix --extra-experimental-features 'nix-command flakes' shell --inputs-from . nixpkgs#sops \
+     -c sops updatekeys -y hosts/<hostname>/secrets.yaml
+   ```
 
-Keep passwords and values inserted into configuration templates on one line. File secrets, such as SSH private keys and WireGuard configurations, keep their required multiline format. Follow each application's quoting rules, including Authelia's single-quoted YAML and ejabberd's block scalars. The Attic and Vaultwarden database passwords must be URL-safe, for example `openssl rand -hex 32`. Rotate an application's database password and the matching PostgreSQL role secret together.
+   If the old age key is lost, create `hosts/<hostname>/secrets.yaml` again from the password manager, with every secret that the host's configuration declares.
 
-Return to [installation](install-servers.md#3-prepare-identity-and-signing-keys) or [server recovery](recover-servers.md). On an installed host, the `sops` shell alias loads the host's age key through doas; that alias is unavailable in the installer.
+On Sparkle, also do the following:
+
+- For a new SSH host key, set its public key as root's authorized key in `modules/nixos/microvm/guest.nix`.
+- For a new age key, repeat step 3 for each guest secrets file whose creation rule includes `sparkle_host`. Use either the old Sparkle age key or that guest's key. If neither key exists, create the guest's file again too.
+
+### Restore the guests
+
+Restore the guest keys and application state under `/mnt/persist/vms/` before the first boot.
+
+For a new Sparkle installation, create each guest's SSH and age keys under `/mnt/persist/vms/<name>/` in the installer, as in [Add a guest](guests.md#add-a-guest). For guests with SOPS files, update their `vm_*` recipients in `.sops.yaml`, and encrypt their secrets files again. Both the guest and Sparkle must stay recipients.
+
+For the format of secret values, see [Secret value formats](secrets.md#secret-value-formats).
+
+Then go back to [installation](install-servers.md#3-prepare-identity-and-signing-keys) or [server recovery](recover-servers.md).
 
 ## YubiKey SSH and Git signing
 
-Camellya, Kafka, and Silverwolf configure this identity for SSH and Git signing.
+Camellya, Kafka, and Silverwolf use this identity for SSH and for signing Git commits.
 
-The SSH servers on the NixOS hosts and guests accept only hybrid post-quantum key exchange (ML-KEM-768 or NTRU Prime with X25519). OpenSSH clients offer it by default since 9.0; clients without it cannot connect.
+The SSH servers on the NixOS hosts and guests accept only hybrid post-quantum key exchange: ML-KEM-768 or NTRU Prime, with X25519. OpenSSH clients offer it by default since version 9.0. Clients without it cannot connect.
 
-Run `ssh-keygen -K` in a separate private directory for each YubiKey. Match the downloaded public key against `users/carmilla/ssh-keys.nix`, then move the selected key pair to:
+To restore the identity:
 
-```text
-~/.ssh/id_ed25519_sk_rk_carmilla
-~/.ssh/id_ed25519_sk_rk_carmilla.pub
-```
+1. For each YubiKey, run `ssh-keygen -K` in a separate private directory.
+2. Compare the downloaded public key with the keys in `users/carmilla/ssh-keys.nix`.
+3. Move the matching key pair to:
+
+   ```text
+   ~/.ssh/id_ed25519_sk_rk_carmilla
+   ~/.ssh/id_ed25519_sk_rk_carmilla.pub
+   ```

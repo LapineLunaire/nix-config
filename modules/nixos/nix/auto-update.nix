@@ -51,12 +51,12 @@ in {
     systemd.services.nixos-upgrade.script = let
       deployedRev = "/var/lib/nixos-upgrade/deployed-rev";
       jq = "${pkgs.jq}/bin/jq";
-      # Joined at the indentation of the case arms they sit among.
+      # Join the case arms with the indentation of the case statement around them.
       ciPinCases =
         lib.concatStringsSep "\n      " (lib.mapAttrsToList (path: pattern: ''${lib.escapeShellArg path}) same_except "''${parents[1]}" "$1" "$path" ${lib.escapeShellArg pattern} ;;'')
           config.host.autoUpdate.ciPins);
-      # Require the deployed commit in origin/${branch} to prevent rollbacks.
-      # Walk CI-signed commits back to a trusted or deployed commit; a trusted signature covers its whole history.
+      # Refuse rollbacks: origin/${branch} must contain the deployed commit.
+      # Walk back through CI-signed commits to a trusted or deployed commit. A trusted signature covers its whole history.
       # CI may only move locked versions forward on unchanged sources, or change the values in host.autoUpdate.ciPins.
       verifyOriginBranch = pkgs.writeShellScript "verify-origin-${branch}" ''
         set -euo pipefail
@@ -74,8 +74,8 @@ in {
         }
 
         # Print a digest of the file with each match of the pattern replaced, followed by the number of matches.
-        # The count catches a match swapped for the literal replacement; the digest keeps bytes that a shell variable drops.
-        # awk reads the pattern from the environment so backslashes reach it unchanged.
+        # The count catches a commit that replaces a match with the literal text PINNED. The digest keeps bytes that a
+        # shell variable would drop. awk reads the pattern from the environment, so backslashes reach it unchanged.
         pinned_digest() {
           git show "$1:$2" | pattern=$3 ${pkgs.gawk}/bin/awk '{ n += gsub(ENVIRON["pattern"], "PINNED") } 1; END { print n + 0 }' | ${pkgs.coreutils}/bin/sha256sum
         }

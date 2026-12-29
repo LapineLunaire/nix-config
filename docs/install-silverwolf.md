@@ -1,14 +1,24 @@
 # Install Silverwolf
 
-Silverwolf uses the existing `carmilla` account at `/Users/carmilla` on Apple Silicon. Nix and Home Manager provide the shared desktop programs, IINA, mtr, and UTM. Homebrew manages the [other applications](../users/carmilla/darwin.nix), including all three Proton apps and the Mac App Store list.
+This guide sets up nix-darwin on Silverwolf, an Apple Silicon Mac. It uses the existing `carmilla` account at `/Users/carmilla`.
 
-Install [Homebrew](https://brew.sh/) and sign in to the Mac App Store before switching. The `container` formula requires [macOS 26 or later](https://formulae.brew.sh/formula/container). Grant the terminal App Management permission if macOS requests it while installing applications.
+## What the configuration manages
 
-Activation updates Homebrew, upgrades installed applications, and removes unlisted formulae and casks.
+- Nix and Home Manager install the shared desktop programs, IINA, mtr, and UTM.
+- Homebrew installs the [other applications](../users/carmilla/darwin.nix), including all three Proton apps and the Mac App Store apps.
+- Each activation updates Homebrew, upgrades the installed applications, and removes formulae and casks that are not listed.
+- Nix cleanup runs daily with `nh clean all --keep 3`, which keeps at least three generations of each profile.
 
-Nix cleanup runs daily with `nh clean all --keep 3`, keeping at least three generations per profile.
+## Before you start
 
-Install multi-user Nix first and confirm `nix --version` works in a new terminal. Replace `<repo>` with this repository's clone URL:
+1. Check that the Mac runs macOS 26 or later. The `container` formula [needs it](https://formulae.brew.sh/formula/container).
+2. Install [Homebrew](https://brew.sh/).
+3. Sign in to the Mac App Store.
+4. Install multi-user Nix. Open a new terminal and check that `nix --version` works.
+
+## Install
+
+Replace `<repo>` with the repository's clone URL, then run:
 
 ```sh
 mkdir -p ~/projects
@@ -18,6 +28,12 @@ sudo nix --extra-experimental-features 'nix-command flakes' run --inputs-from . 
   -- switch --flake .#silverwolf
 ```
 
-The first switch uses the checkout's pinned nix-darwin. Later, run `nh darwin switch .` from the checkout. To recover, restore user data and reapply the configuration.
+If macOS asks you to give the terminal App Management permission while it installs applications, allow it.
 
-Restore the [YubiKey SSH and Git signing identity](keys.md#yubikey-ssh-and-git-signing) before using SSH or signing commits.
+The first switch uses the nix-darwin version pinned in the checkout. For later switches, run `nh darwin switch .` in the checkout.
+
+Before you use SSH or sign commits, restore the [YubiKey SSH and Git signing identity](keys.md#yubikey-ssh-and-git-signing).
+
+## Recover
+
+To recover Silverwolf, restore the user data and apply the configuration again.

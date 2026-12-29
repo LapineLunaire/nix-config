@@ -16,7 +16,7 @@ in {
   tapsNft = builtins.concatStringsSep ", " (map (name: "\"${name}\"") names);
   # Pin each tap to its assigned IPv4 address.
   guestIdentityNft = builtins.concatStringsSep ", " (map (name: "\"${name}\" . ${vmAddress.${name}}") names);
-  # pgadmin, and uptime-kuma for its port check.
+  # The guests with a database, pgadmin, and uptime-kuma for its port check.
   postgresClientsNft = addressesNft (postgresDatabases ++ ["pgadmin" "uptime-kuma"]);
   postgresPort = 5432;
   # Exports specify paths and modes; this list controls network access.

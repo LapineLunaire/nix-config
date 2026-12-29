@@ -1,6 +1,10 @@
 # Shared secrets
 
-SOPS files group credentials by their readers. Every recipient can decrypt every secret in a file. A secret that several hosts read is stored once, in a file with all of them as recipients, so there are no copies that can drift. `.sops.yaml` defines recipients for new files; use `sops updatekeys -y <file>` to update an existing file after changing its recipients.
+This guide lists the SOPS files that several systems read, and explains how to edit them.
+
+## Files and recipients
+
+SOPS files group credentials by the systems that read them. Every recipient of a file can decrypt every secret in it. A secret that several systems read is stored once, in one file with all of them as recipients, so no copies can drift apart.
 
 | File | Keys | Recipients |
 |---|---|---|
@@ -13,12 +17,49 @@ SOPS files group credentials by their readers. Every recipient can decrypt every
 | `hosts/sparkle/guests/forgejo/database.yaml` | `forgejo-db-password` | Sparkle, PostgreSQL, Forgejo |
 | `hosts/sparkle/guests/vaultwarden/database.yaml` | `vaultwarden-db-password` | Sparkle, PostgreSQL, Vaultwarden |
 
-Create or edit a file with `sops <file>`. Values such as SMTP passwords, DNS tokens, and Attic tokens are plaintext inside the editor. Keys ending in `-hash` hold hashes: Carmilla's login password, the qBittorrent and Caddy basic-auth passwords, and Authelia's OIDC client secrets. Stage new encrypted files before checking the Git-backed flake.
+Secrets for one system live in other files:
 
-Camellya, Kafka, Sparkle, and ci-runner share one Attic pull token, which needs read access to the `lune` cache and no write permissions. The Forgejo `ATTIC_TOKEN` secret needs read and push access to it. On ci-runner, the runner mounts the guest's own root-only netrc file read-only at `/etc/nix/netrc` in every job, so a new token reaches the next job without a runner restart. The token never enters the job environment, and build users cannot read the file. The image contains no credentials.
+- A host's own credentials are in `hosts/<host>/secrets.yaml`.
+- A guest application's keys are in `hosts/sparkle/guests/<guest>/secrets.yaml`.
 
-Sparkle and its applications read SMTP credentials from `hosts/sparkle/smtp.yaml`. Keep that credential valid for their configured SMTP account and sender. Sparxie has its own SMTP password for the same account, in `hosts/sparxie/secrets.yaml`, so a leak from the public VPS does not expose Sparkle's. It is not a copy; keep the two separate.
+To restore or replace the keys that decrypt these files, see [SSH identity and secrets](keys.md).
 
-Each application's database password comes from the same file on both the application guest and PostgreSQL. Keep database passwords URL-safe where used in connection URLs. Updating the shared file restarts the password-setting unit on PostgreSQL and the affected application or its secret template. Guest updates must reach both systems; separate VM restarts can briefly leave their credentials out of sync.
+## Edit a file
 
-Host-specific credentials live in `hosts/<host>/secrets.yaml`; guest application keys live in `hosts/sparkle/guests/<guest>/secrets.yaml`. For identity recovery, see [SSH identity and secrets](keys.md).
+- To create or edit a file, run `sops <file>`. The editor shows the values as plain text.
+- Values such as SMTP passwords, DNS tokens, and Attic tokens are the secrets themselves.
+- Keys that end in `-hash` hold hashes: of Carmilla's login password, of the qBittorrent and Caddy basic-auth passwords, and of Authelia's OIDC client secrets.
+- `.sops.yaml` sets the recipients of new files. After you change the recipients of an existing file, run `sops updatekeys -y <file>`.
+- Stage new encrypted files before you check the flake, because a Git-backed flake leaves out untracked files.
+
+## Secret value formats
+
+- Keep passwords and values that go into configuration templates on one line.
+- File secrets, such as SSH private keys and WireGuard configurations, keep the multiline format they need.
+- Follow each application's quoting rules, such as Authelia's single-quoted YAML and ejabberd's block scalars.
+- The Attic and Vaultwarden database passwords must be safe to use in URLs. For example, make one with `openssl rand -hex 32`.
+
+## Attic cache token
+
+Camellya, Kafka, Sparkle, and ci-runner share one Attic pull token. It needs read access to the `lune` cache, and no write access. The Forgejo `ATTIC_TOKEN` secret is a separate token, with read and push access to the cache.
+
+On ci-runner, the runner mounts the guest's own netrc file at `/etc/nix/netrc`, read-only, in every job:
+
+- Only root can read the file, and build users cannot.
+- The runner reads the file for each new job, so a new token reaches the next job without a runner restart.
+- The token never enters the job environment.
+- The job image holds no credentials.
+
+## SMTP password
+
+Sparkle and its applications read the SMTP credentials from `hosts/sparkle/smtp.yaml`. Keep the credential valid for their SMTP account and sender address.
+
+Sparxie has its own SMTP password for the same account, in `hosts/sparxie/secrets.yaml`. It is not a copy. Keep the two separate, so that a leak from the public VPS does not expose Sparkle's password.
+
+## Database passwords
+
+The application guest and the PostgreSQL guest read each application's database password from the same file.
+
+- When you update the file, the unit that sets the password restarts on PostgreSQL, and so does the application or its secret template.
+- The guest update must reach both systems. While one VM has restarted and the other has not, their credentials can briefly differ.
+- Change an application's database password and the matching PostgreSQL role secret together.

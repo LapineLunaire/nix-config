@@ -98,8 +98,9 @@
     description = "Owner of the torrents dataset";
   };
 
-  # Serve NFSv4 only. Squash client-supplied UIDs to each export's owner.
-  # An explicitly exported child needs both clients; crossmnt only inherits access for implicit exports.
+  # Serve NFSv4 only. Map every client UID to the export's owner.
+  # /vault/misc/library has its own export, so it lists proxy as well as kavita. crossmnt passes access down only to
+  # child datasets without their own export.
   services.nfs.server = {
     enable = true;
     exports = ''
