@@ -41,11 +41,12 @@ If anything changed, the run pushes one signed commit with all the changes: `fla
 - The run compares the new lock file with the old one, using the [check that the servers run](../modules/nixos/nix/ci-lock-check.jq). It pushes a commit that fails this check anyway, so that you can [accept it](#accept-rewired-flake-inputs).
 - The runner is x86_64 Linux, so it evaluates Sparxie and Silverwolf but does not build them.
 
-The run pushes and then fails, naming the cause, in these cases:
+The run fails at the end, naming each cause, in these cases:
 
-- The container digest, the CurseForge or Discord Phoenix update, or the input update was rolled back.
-- A desktop was not built.
-- The servers will refuse the commit.
+- The container digest, the CurseForge, Discord Phoenix, or Caddy DNS plugin update, or the input update was rolled back. The run still pushes the other changes.
+- A desktop was not built. The run still pushes.
+- The servers will refuse the commit. The run still pushes.
+- The combined changes failed the flake check, or Sparkle was not built. The run pushes nothing.
 
 If the branch moved during the run, Git refuses the push and the run fails. Start it again.
 
@@ -54,7 +55,7 @@ If the branch moved during the run, Git refuses the push and the run fails. Star
 - `CI_SIGNING_KEY` holds the SSH key that signs the commit.
 - Before it commits and pushes, the workflow uploads Sparkle and the desktops it built to the `lune` cache, with `ATTIC_TOKEN`. If the token is missing or the upload fails, the run does not push.
 - The run removes the signing key and the upload credential when their steps end. Neither is present while Nix evaluates or builds.
-- Before it builds, the job makes the runner's step command files readable only by root. So build users cannot change the environment of later steps.
+- The runner makes its step command files writable by anyone. Before it builds, the job makes their directory accessible only to root, which runs the steps. So build users cannot change the environment of later steps.
 
 ### Validation workflow
 

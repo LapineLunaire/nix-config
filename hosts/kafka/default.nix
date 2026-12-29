@@ -6,7 +6,6 @@
 
   networking.hostName = "kafka";
 
-  # 16 GiB of RAM is not enough for parallel Nix builds.
   host.swapFileSize = 32;
 
   host.kernel = {
@@ -17,6 +16,7 @@
   services.thermald.enable = true;
   hardware.bluetooth.enable = true;
 
+  # 16 GiB of RAM is not enough for parallel Nix builds.
   nix.settings = {
     max-jobs = 2;
     cores = 4;

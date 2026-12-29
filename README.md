@@ -1,6 +1,6 @@
 # nix-config
 
-This repository holds the NixOS and nix-darwin configuration for Camellya, Kafka, Silverwolf, Sparkle, and Sparxie, and for Sparkle's 15 microVM guests. All hosts and guests run NixOS 26.11 from the same flake inputs.
+This repository holds the NixOS and nix-darwin configuration for Camellya, Kafka, Silverwolf, Sparkle, and Sparxie, and for Sparkle's 15 microVM guests. The NixOS hosts and the guests run NixOS 26.11, and Silverwolf runs nix-darwin 26.11, all from the same flake inputs.
 
 ## Quick start
 
@@ -49,17 +49,22 @@ Profiles keep simple settings in place, and import modules for larger features.
 
 ### Shared data
 
-Some data files in `hosts/` hold values that several hosts use:
+These data files in `hosts/` hold values that several systems use:
 
-- `hosts/trusted-subnets.nix` holds the trusted client subnets.
-- `hosts/mail.nix` holds the SMTP settings and the service addresses.
+- `hosts/trusted-subnets.nix`: the trusted client subnets
+- `hosts/mail.nix`: the SMTP settings and the service addresses
+- `hosts/sparkle/dmz-net.nix`: the DMZ addresses and bridge
+- `hosts/sparkle/guest-registry.nix`: one entry per guest
+- `hosts/sparkle/guest-net.nix` and `hosts/sparkle/guest-web.nix`: guest addresses, firewall sets, and web names, made from the registry
+- `hosts/sparkle/tunnel-web.nix`: the WireGuard tunnel between Sparxie and the proxy guest
+- `hosts/sparxie/wan-net.nix`: Sparxie's public addresses
 
 `flake.nix` imports these files once, as `sharedData`, and passes them to every NixOS system as module arguments. Modules take them as arguments, and do not import the files.
 
 ### Users
 
 - Carmilla's entries on all hosts share the Home Manager programs.
-- Camellya and Kafka share `users/carmilla/desktop.nix`, and set their own packages and wallpapers in `hosts/<host>/default.nix`.
+- Camellya and Kafka share `users/carmilla/desktop.nix`, and set their own wallpapers in `hosts/<host>/default.nix`. Camellya also adds its own packages there.
 - Silverwolf shares the application settings, and also uses Homebrew for its list of macOS applications.
 
 Camellya and Kafka run the T3 Code server as the separate `t3` user, so coding agents cannot read Carmilla's home, use doas, or reach her YubiKey. Carmilla's desktop app is its client.

@@ -23,7 +23,7 @@ The two hosts differ in these values:
 
 The kernel is built for the CPU set in `host.kernel.cpu`. To install on other hardware, first review `hosts/<host>/default.nix` and `hardware-configuration.nix`. On Camellya, also review `displays.nix`.
 
-NixOS creates the swap file at the first boot. Its size comes from `host.swapFileSize` in `hosts/<host>/default.nix`. Kafka installs to a 256 GB internal SSD.
+NixOS creates the swap file at the first boot. Its size comes from `host.swapFileSize` in `hosts/<host>/default.nix`. Kafka installs to a 1 TB internal SSD.
 
 ## 1. Partition and encrypt the disk
 

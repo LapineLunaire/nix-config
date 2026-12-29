@@ -51,7 +51,7 @@ in {
     systemd.services.nixos-upgrade.script = let
       deployedRev = "/var/lib/nixos-upgrade/deployed-rev";
       jq = "${pkgs.jq}/bin/jq";
-      # Join the case arms with the indentation of the case statement around them.
+      # Join with the indentation of the case arms around them.
       ciPinCases =
         lib.concatStringsSep "\n      " (lib.mapAttrsToList (path: pattern: ''${lib.escapeShellArg path}) same_except "''${parents[1]}" "$1" "$path" ${lib.escapeShellArg pattern} ;;'')
           config.host.autoUpdate.ciPins);

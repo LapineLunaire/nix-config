@@ -42,7 +42,7 @@
   virtualisation.oci-containers.backend = "docker";
 
   virtualisation.oci-containers.containers.homeassistant = {
-    # The update workflow sets the digest in pin.json from the stable tag on Mondays.
+    # The update workflow sets the digest in pin.json from the stable tag on Mondays and on manual runs.
     image = "ghcr.io/home-assistant/home-assistant@${(lib.importJSON ./pin.json).digest}";
     autoStart = true;
     volumes = ["/persist/var/lib/hass:/config"];

@@ -58,7 +58,7 @@ Sparxie has its own SMTP password for the same account, in `hosts/sparxie/secret
 
 ## Database passwords
 
-The application guest and the PostgreSQL guest read each application's database password from the same file.
+On Sparkle, the application guest and the PostgreSQL guest read each application's database password from the same file.
 
 - When you update the file, the unit that sets the password restarts on PostgreSQL, and so does the application or its secret template.
 - The guest update must reach both systems. While one VM has restarted and the other has not, their credentials can briefly differ.

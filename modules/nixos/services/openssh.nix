@@ -15,7 +15,7 @@
     };
     # Take login keys only from the configuration. Anything running as a user can add keys to their home, which persists.
     authorizedKeysInHomedir = false;
-    # Also used as the SOPS decryption identity.
+    # On Sparkle, this key also logs in to the guest consoles.
     hostKeys = [
       {
         path = "/etc/ssh/ssh_host_ed25519_key";

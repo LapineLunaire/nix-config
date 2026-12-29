@@ -46,7 +46,7 @@ The rules come from `hosts/sparkle/dmz-bridge.nix`, the guests' input firewalls,
 
 - drops forwarded traffic that no rule allows
 - checks each guest's Ethernet source MAC, IPv4 source, and ARP sender IPv4 before connection tracking
-- drops frames from `sfp0` that use the MAC or IPv4 address of a guest or of Sparkle
+- drops frames from `sfp0` that use a guest's MAC address, or the IPv4 address of a guest or of Sparkle
 - drops other guest protocols
 - allows valid ARP, and traffic that belongs to an established or related connection
 

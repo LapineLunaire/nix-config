@@ -1,4 +1,5 @@
-# Discord's native client, from the stable channel. Remove this once nixpkgs has discord-phoenix (PR 600743), which this follows.
+# Discord's native client, from the stable channel. Remove this once nixos-26.11 has discord-phoenix, which this follows:
+# nixpkgs PR 600743, backported to release-26.11 in PR 608193.
 {
   brotli,
   buildFHSEnv,
