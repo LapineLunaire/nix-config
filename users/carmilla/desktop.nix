@@ -16,6 +16,7 @@
     imports = [./applications.nix ./plasma.nix ./t3code.nix];
 
     home.packages = with pkgs; [
+      bolt-launcher
       dino
       discord
       discord-phoenix

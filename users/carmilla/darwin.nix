@@ -13,6 +13,7 @@
       "discord"
       "appcleaner"
       "curseforge"
+      "jagex"
       "moonlight"
       "linearmouse"
       "obs"
