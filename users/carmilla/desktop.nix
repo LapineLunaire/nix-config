@@ -18,7 +18,6 @@
     home.packages = with pkgs; [
       bolt-launcher
       dino
-      discord
       discord-phoenix
       fluffychat
       high-tide

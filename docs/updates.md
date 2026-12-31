@@ -26,7 +26,7 @@ The update workflow runs at 05:00 UTC, and you can also start it by hand. Runs w
 Each run tries these updates:
 
 1. On Mondays and on manual runs, it refreshes Home Assistant's container digest. If that fails, the digest stays as it was and the run goes on.
-2. It sets the CurseForge and Discord Phoenix packages to the versions and hashes in their release lists. It keeps each change only if that package builds.
+2. It sets the CurseForge package to the version and hash in its release list. It keeps the change only if the package builds.
 3. It moves the Caddy DNS plugin to its newest release in the same way, with a matching hash.
 4. It updates all flake inputs together, because every host shares them. This includes the coding agents' Superpowers plugin. If the new Caddy needs it, the run also refreshes the Caddy plugin hash. The new inputs must pass the flake check and the builds of Sparkle, Camellya, and Kafka.
 
@@ -43,7 +43,7 @@ If anything changed, the run pushes one signed commit with all the changes: `fla
 
 The run fails at the end, naming each cause, in these cases:
 
-- The container digest, the CurseForge, Discord Phoenix, or Caddy DNS plugin update, or the input update was rolled back. The run still pushes the other changes.
+- The container digest, the CurseForge or Caddy DNS plugin update, or the input update was rolled back. The run still pushes the other changes.
 - A desktop was not built. The run still pushes.
 - The servers will refuse the commit. The run still pushes.
 - The combined changes failed the flake check, or Sparkle was not built. The run pushes nothing.
