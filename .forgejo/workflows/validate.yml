@@ -30,7 +30,7 @@ jobs:
       - name: Evaluate all systems
         run: bash .forgejo/ci.sh check
 
-      - name: Check the values CI may change
+      - name: Validate the pinned software versions
         run: bash .forgejo/ci.sh check-pins
 
       - name: Build uncached systems
