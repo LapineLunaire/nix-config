@@ -36,6 +36,24 @@ final: prev: {
       '';
   });
 
+  # Discord stops older Phoenix builds from starting while Phoenix is in testing, and nixos-26.11 gets new versions too late.
+  # The update workflow sets the version and hash in discord-phoenix.json from Discord's stable release list.
+  # Remove this, its workflow step and its ciPins entry once Phoenix stops forcing updates.
+  discord-phoenix = let
+    pin = final.lib.importJSON ./discord-phoenix.json;
+  in
+    if prev.stdenv.hostPlatform.system == "x86_64-linux" && final.lib.versionOlder prev.discord-phoenix.version pin.version
+    then
+      prev.discord-phoenix.overrideAttrs {
+        inherit (pin) version;
+        src = final.fetchurl {
+          url = "https://stable.dl2.discordapp.net/distro/phoenix/stable/linux/x64/${pin.version}/full.distro";
+          name = "discord-phoenix-stable-${pin.version}-x86_64-linux.distro";
+          inherit (pin) hash;
+        };
+      }
+    else prev.discord-phoenix;
+
   # Wooting removes old AppImages from its CDN when it releases a new one, so 5.4.2 no longer downloads.
   # Remove this once nixos-26.11 has wootility 5.4.3 (nixpkgs PR 593907).
   wootility = prev.wootility.overrideAttrs (finalAttrs: old: {
