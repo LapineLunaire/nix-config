@@ -68,7 +68,10 @@
       hosts:
         - bunny.enterprises
 
-      loglevel: info
+      loglevel: debug
+      log_rotate_size: 52428800
+      log_rotate_count: 20
+      log_burst_limit_count: 5000
 
       certfiles:
         - /var/lib/acme/bunny.enterprises/cert.pem
