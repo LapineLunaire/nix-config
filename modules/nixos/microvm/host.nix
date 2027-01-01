@@ -7,7 +7,7 @@
 }: {
   programs.ssh.extraConfig = ''
     Host vsock/* vsock-mux/*
-      IdentityFile /etc/ssh/ssh_host_ed25519_key
+      IdentityFile /etc/ssh/ssh_host_mldsa44_ed25519_key
       IdentitiesOnly yes
   '';
 

@@ -52,7 +52,7 @@ If the branch moved during the run, Git refuses the push and the run fails. Star
 
 #### Credentials
 
-- `CI_SIGNING_KEY` holds the SSH key that signs the commit.
+- `CI_SIGNING_KEY` holds the SSH key that signs the commit. It is a hybrid post-quantum key (ML-DSA-44 with Ed25519). To replace it, run `ssh-keygen -t mldsa44-ed25519 -N '' -C 'CI signing key' -f ci-signing-key`. Put the private key in the secret, put the public key in `ciSigners` in `modules/nixos/nix/auto-update.nix`, and delete both files.
 - Before it commits and pushes, the workflow uploads Sparkle and the desktops it built to the `lune` cache, with `ATTIC_TOKEN`. If the token is missing or the upload fails, the run does not push.
 - The run removes the signing key and the upload credential when their steps end. Neither is present while Nix evaluates or builds.
 - The runner makes its step command files writable by anyone. Before it builds, the job makes their directory accessible only to root, which runs the steps. So build users cannot change the environment of later steps.

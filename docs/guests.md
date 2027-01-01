@@ -37,7 +37,7 @@ doas systemctl restart microvm@<name>
 
    ```sh
    mkdir -p /persist/vms/<name>/etc/ssh
-   ssh-keygen -t ed25519 -N '' -f /persist/vms/<name>/etc/ssh/ssh_host_ed25519_key
+   ssh-keygen -t mldsa44-ed25519 -N '' -f /persist/vms/<name>/etc/ssh/ssh_host_mldsa44_ed25519_key
    install -d -m 0700 /persist/vms/<name>/var/lib/sops-nix
    nix shell --inputs-from /persist/nix-config nixpkgs#age -c age-keygen -pq -o /persist/vms/<name>/var/lib/sops-nix/key.txt
    ```

@@ -15,11 +15,12 @@
     };
     # Take login keys only from the configuration. Anything running as a user can add keys to their home, which persists.
     authorizedKeysInHomedir = false;
+    # The only host key, a hybrid post-quantum key (ML-DSA-44 with Ed25519). Clients must support ssh-mldsa44-ed25519.
     # On Sparkle, this key also logs in to the guest consoles.
     hostKeys = [
       {
-        path = "/etc/ssh/ssh_host_ed25519_key";
-        type = "ed25519";
+        path = "/etc/ssh/ssh_host_mldsa44_ed25519_key";
+        type = "mldsa44-ed25519";
       }
     ];
   };

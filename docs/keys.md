@@ -38,13 +38,18 @@ To restore the SSH host key pair and the age key, replace `<identity-directory>`
 
 ```sh
 install -d -m 0755 /mnt/persist/etc/ssh
-install -m 0600 <identity-directory>/ssh_host_ed25519_key /mnt/persist/etc/ssh/
-install -m 0644 <identity-directory>/ssh_host_ed25519_key.pub /mnt/persist/etc/ssh/
+install -m 0600 <identity-directory>/ssh_host_mldsa44_ed25519_key /mnt/persist/etc/ssh/
+install -m 0644 <identity-directory>/ssh_host_mldsa44_ed25519_key.pub /mnt/persist/etc/ssh/
 install -d -m 0700 /mnt/persist/var/lib/sops-nix
 install -m 0600 <identity-directory>/key.txt /mnt/persist/var/lib/sops-nix/
 ```
 
-If the SSH host key is lost, create a new one with `ssh-keygen -t ed25519 -N '' -f /mnt/persist/etc/ssh/ssh_host_ed25519_key`. The secrets do not depend on it.
+If the SSH host key is lost, create a new one. The installer's own `ssh-keygen` may be too old for this key type, so take it from the flake:
+
+```sh
+nix --extra-experimental-features 'nix-command flakes' shell --inputs-from . nixpkgs#openssh \
+  -c ssh-keygen -t mldsa44-ed25519 -N '' -f /mnt/persist/etc/ssh/ssh_host_mldsa44_ed25519_key
+```
 
 Then go back to [installation](install-desktop-profile.md#4-prepare-identity-and-signing-keys) or [recovery](recover-desktop-profile.md#reinstall-from-the-installer).
 
@@ -96,7 +101,8 @@ Restore the host's SSH key pair to `/mnt/persist/etc/ssh/` and its age key to `/
 
    ```sh
    mkdir -p /mnt/persist/etc/ssh
-   ssh-keygen -t ed25519 -N '' -f /mnt/persist/etc/ssh/ssh_host_ed25519_key
+   nix --extra-experimental-features 'nix-command flakes' shell --inputs-from . nixpkgs#openssh \
+     -c ssh-keygen -t mldsa44-ed25519 -N '' -f /mnt/persist/etc/ssh/ssh_host_mldsa44_ed25519_key
    install -d -m 0700 /mnt/persist/var/lib/sops-nix
    nix --extra-experimental-features 'nix-command flakes' shell --inputs-from . nixpkgs#age \
      -c age-keygen -pq -o /mnt/persist/var/lib/sops-nix/key.txt
