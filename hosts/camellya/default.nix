@@ -1,6 +1,7 @@
 {pkgs, ...}: {
   imports = [
     ./hardware-configuration.nix
+    ./containers.nix
     ./displays.nix
     ./pipewire.nix
     ./samba-mounts.nix
