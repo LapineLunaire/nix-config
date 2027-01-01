@@ -41,7 +41,7 @@ Persistence alone is not a backup. Keep secure copies of:
 - `/home`
 - the [`/persist` data](../modules/nixos/system/persistence.nix) that you need
 - the SSH host key
-- the [post-quantum age key](keys.md#how-hosts-decrypt-secrets)
+- the [age key](keys.md#how-hosts-decrypt-secrets)
 - `/var/lib/sbctl`
 
 Keep the secret values, the TPM PIN, and the LUKS passphrase in the password manager.

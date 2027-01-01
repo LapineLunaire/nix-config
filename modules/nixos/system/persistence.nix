@@ -25,7 +25,7 @@
   };
 
   # sops-nix decrypts only with a hybrid post-quantum age key (ML-KEM-768 with X25519), which the host creates on its first
-  # activation if it is missing. The SSH host key is not a SOPS recipient.
+  # activation if it is missing.
   sops.age = {
     sshKeyPaths = [];
     keyFile = "/persist/var/lib/sops-nix/key.txt";

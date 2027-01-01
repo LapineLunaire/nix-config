@@ -11,7 +11,6 @@ Each NixOS host and guest decrypts its SOPS secrets with its own age key. The ke
 - To print a host's recipient, run `doas sed -n 's/^# public key: //p' /persist/var/lib/sops-nix/key.txt`.
 - Activation creates a key only if none exists. A new key cannot decrypt the secrets encrypted for the old one, so restore or create the key before you install.
 - Keep the key out of Git, and keep a secure backup of it.
-- The SSH host key is not a SOPS recipient.
 
 On an installed host, the `sops` shell alias loads the host's age key through doas. The alias is not available in the installer.
 
